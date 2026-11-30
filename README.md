@@ -4,6 +4,7 @@
 The ASHA speaks the home visit in Hindi, Hinglish or English. AshaVaani fills in a structured record, asks out loud for anything missing, reads the record back for confirmation, and flags danger signs such as high BP in pregnancy, severe anaemia or a newborn who is not feeding, so the right mother or baby is referred **today**.
 
 > Theme: **Healthcare access** · Scaler × Wispr Flow hackathon, "India Runs on Voice"
+> Built by **Divyansh Choubey** (solo)
 
 ## Run it
 
