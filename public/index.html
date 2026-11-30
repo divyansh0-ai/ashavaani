@@ -39,17 +39,21 @@
       <div class="samples">
         <span>Try a sample:</span>
         <button data-sample="Sunita Devi, 7 mahine pregnant, BP 150 by 100, Hb 6 point 8, iron ki goli di">High-risk ANC</button>
-        <button data-sample="रीना कुमारी सात महीने की गर्भवती बीपी 120 बाय 80 एचबी 11.5 आयरन की गोली दी">Normal (हिंदी)</button>
+        <button data-sample="रीना कुमारी सात महीने की गर्भवती बीपी 120 बाय 80 एचबी 11.5 आयरन की गोली दी अगली विज़िट 15 तारीख">Normal + next visit (हिंदी)</button>
         <button data-sample="Pooja ka baccha 5 din ka, wajan 1700 gram, doodh nahi pi raha">Newborn</button>
         <button data-sample="Anita 5 mahine pregnant iron di">Missing BP</button>
       </div>
-      <label class="auto"><input type="checkbox" id="autoListen" checked> Hands-free: listen again after speaking</label>
+      <div class="toggles">
+        <label class="auto"><input type="checkbox" id="autoListen" checked> Hands-free: listen again after speaking</label>
+        <label class="auto"><input type="checkbox" id="autoSave" checked> Auto-save after read-back (say “नहीं” to stop)</label>
+      </div>
     </section>
 
     <section id="draftCard" class="card draft hidden">
       <h2>Visit being recorded <small>दर्ज हो रही विज़िट</small></h2>
       <div id="draft"></div>
       <div id="question" class="question hidden"></div>
+      <div id="countdown" class="countdown hidden"><div class="bar"><span id="countdownFill"></span></div><span id="countdownText"></span></div>
       <div class="actions">
         <button id="saveBtn" class="primary">✔ Save · हाँ</button>
         <button id="discardBtn">✖ Discard · नहीं</button>
@@ -61,11 +65,14 @@
         <h2>Today's register <small>आज का रजिस्टर</small></h2>
         <div class="tools">
           <button id="speakSummary">🔊 Speak summary</button>
+          <button id="speakDue">📅 Who to visit</button>
           <a href="/api/export.csv" class="btn">⬇ CSV</a>
           <button id="clearAll" class="ghost">Clear demo data</button>
         </div>
       </div>
       <div id="stats" class="stats"></div>
+      <h3>Upcoming visits <small>आने वाली विज़िट</small></h3>
+      <div id="upcoming"></div>
       <h3>Follow up first <small>पहले इनसे मिलें</small></h3>
       <div id="followup"></div>
       <h3>All visits</h3>
@@ -76,8 +83,11 @@
       <h2>Voice commands</h2>
       <ul>
         <li><b>Record a visit:</b> “Sunita Devi, 7 mahine pregnant, BP 150 by 100, Hb 6.8, iron ki goli di”</li>
-        <li><b>Confirm:</b> “हाँ / haan / save” · <b>Reject:</b> “नहीं / nahi” · <b>Correct:</b> “BP 140 by 90 tha”</li>
-        <li><b>Day summary:</b> “आज की रिपोर्ट / aaj ki report” · <b>Priority list:</b> “follow up list”</li>
+        <li><b>Auto-save:</b> after the read-back it saves by itself in 6 seconds. <b>Stop:</b> “नहीं / ruko” · <b>Save now:</b> “हाँ” · <b>Correct:</b> “BP 140 by 90 tha”</li>
+        <li><b>Next visit:</b> “agli visit 15 tarikh” · “5 din baad” · “agle somvar” · “kal”. Not said? It is set from the risk and the visit schedule.</li>
+        <li><b>Change a date later:</b> “Sunita ki agli visit kal” · right after saving: “agli visit parson”</li>
+        <li><b>BP / weight not measured?</b> Say “नहीं लिया”. It is noted and flagged for a check.</li>
+        <li><b>Day summary:</b> “आज की रिपोर्ट / aaj ki report” · <b>Today's visits:</b> “aaj kiske ghar jaana hai” · <b>Priority list:</b> “follow up list”</li>
       </ul>
       <p class="fine">Decision support only: flags follow standard ANC and newborn danger-sign thresholds and tell the ASHA whom to refer. They are not a diagnosis.</p>
     </section>

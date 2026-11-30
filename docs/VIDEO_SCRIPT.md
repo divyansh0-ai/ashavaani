@@ -1,37 +1,38 @@
 # AshaVaani: 3-minute demo video script
 
-**Setup:** Chrome on a laptop, microphone allowed, app at http://localhost:3000 (or your live link). Click "Clear demo data" first. Record with OBS, Loom or the Windows Game Bar (Win+Alt+R) **with system audio on**, so the app's spoken replies are heard. Upload to YouTube as **Unlisted**.
+**Setup:** Chrome, microphone allowed, the app open (your Render link, or http://localhost:3000). Click "Clear demo data" first and leave both checkboxes ticked (Hands-free, Auto-save). Record with OBS, Loom or the Windows Game Bar (Win+Alt+R) **with system audio on**, so the app's spoken replies are heard. Upload to YouTube as **Unlisted**.
 
 ---
 
-**0:00–0:25 · Problem (talk over the app's home screen)**
-> "India has about 10 lakh ASHA workers. They visit pregnant women and newborns at home, take the BP, check haemoglobin and weigh babies. All of it goes into paper registers, usually written up at night. So a dangerous BP reading can sit in a notebook instead of getting the mother referred the same day. AshaVaani lets the ASHA just speak the visit."
+**0:00–0:20 · Problem (talk over the home screen)**
+> "India has about 10 lakh ASHA workers. They visit pregnant women and newborns at home and record everything in paper registers, usually at night. A dangerous BP reading can sit in a notebook, and follow-up visits get forgotten. AshaVaani lets the ASHA just speak the visit."
 
-**0:25–1:15 · Main demo: high-risk pregnancy (live voice)**
-1. Click the mic and say clearly:
+**0:20–1:05 · High-risk pregnancy: speak, read back, auto-save (live voice)**
+1. Tap the mic and say:
    *"Sunita Devi, saat mahine pregnant, BP 150 by 100, Hb 6 point 8, iron ki goli di."*
-2. Let the app speak its read-back with the danger signs, ending in "सेव करूँ?".
-3. Say **"हाँ"** (hands-free mode opens the mic automatically).
-> "It understood Hinglish, pulled out every reading, flagged high BP and severe anaemia, and saved only after I confirmed."
+2. The app reads back the danger signs (high BP, severe anaemia) and *"अगली विज़िट: कल"*.
+3. **Say nothing.** Let the green countdown run out so it saves by itself.
+> "It understood Hinglish, flagged high BP and severe anaemia, and because it's a referral case it scheduled a check-up for tomorrow. I didn't touch the screen: it read the record back and saved it. Saying 'nahi' would have stopped it."
 
-**1:15–1:50 · Missing information plus a correction**
+**1:05–1:40 · Missing BP, without getting stuck**
 1. Mic: *"Anita, paanch mahine pregnant, iron di."*
-2. App asks: **"बीपी कितना था?"**. Answer: *"150 by 100, aur sir dard bhi hai."*
-3. Show the 🚨 emergency flag (high BP with headache). Say **"हाँ"**.
-> "If something essential is missing, it asks out loud instead of saving an incomplete record."
+2. The app asks: **"बीपी कितना था?"**. Answer: **"नहीं लिया"** (not taken).
+3. Show "BP not taken – get it checked this week" and the next visit date. It auto-saves.
+> "If a reading wasn't taken, it doesn't get stuck. It notes it and reminds her to get it checked."
 
-**1:50–2:20 · Newborn visit in Hindi**
-1. Switch the language to Hindi if needed. Mic: *"पूजा का बच्चा पाँच दिन का, वज़न सत्रह सौ ग्राम, दूध नहीं पी रहा।"*
-   (If recognition stumbles, click the "Newborn" sample button and say so. That's fine.)
-2. Show "not feeding → refer today" and "very low weight → SNCU". Say **"हाँ"**.
+**1:40–2:10 · Next visit by voice, and a correction**
+1. Mic: *"रीना कुमारी, सात महीने की गर्भवती, बीपी 120 बाय 80, अगली विज़िट 15 तारीख।"*
+2. While the countdown runs, say: *"agli visit kal"*. The date changes and it reads back again. Say **"हाँ"**.
+3. Mic: *"Sunita ki agli visit parson."* The date updates for an existing patient.
 
-**2:20–2:45 · Day summary**
-1. Mic: *"Aaj ki report."* The app speaks the visit count and who to refer first.
-2. Scroll to "Follow up first" and show the ranked list and the CSV button.
+**2:10–2:40 · The day plan**
+1. Mic: *"Aaj kiske ghar jaana hai?"* It speaks today's and tomorrow's visits.
+2. Mic: *"Aaj ki report."* It speaks the day summary and who to refer.
+3. Scroll to **Upcoming visits** and **Follow up first**.
 
-**2:45–3:00 · Close**
-> "Everything runs with one command, docker compose up, with no API keys. The danger signs come from fixed, tested thresholds, not guesses, and nothing is saved without a spoken yes. AshaVaani: she speaks once, the register fills itself, and no danger sign waits until tonight."
+**2:40–3:00 · Close**
+> "It runs with one command, docker compose up, with no API keys. The danger signs and visit schedule come from fixed, tested rules, not guesses, and every record is read back before it's saved. AshaVaani: she speaks once, the register fills itself, and no mother or baby is forgotten."
 
 ---
 
-**Tips:** Speak a little slower than normal and say numbers clearly ("one fifty by hundred" also works). Do one practice run before recording. Keep the whole video under 3:00.
+**Tips:** Speak a little slower than normal and say numbers clearly. If voice stumbles on a line, use the sample buttons and keep going. Do one practice run, and keep the video under 3:00.

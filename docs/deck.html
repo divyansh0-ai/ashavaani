@@ -23,10 +23,10 @@ table { border-collapse: collapse; width: 100%; font-size: 20px; } td, th { bord
   <div class="k">Scaler × Wispr Flow · India Runs on Voice · Theme: Healthcare access</div>
   <h1>AshaVaani · आशा वाणी</h1>
   <p class="big">A voice-first visit register for ASHA health workers.<br>
-  She speaks the home visit. AshaVaani fills the register, asks for anything missing, reads it back, and flags the mother or newborn who must be referred <b>today</b>.</p>
-  <div class="quote">“Sunita Devi, saat mahine pregnant, BP 150 by 100, Hb 6.8, iron ki goli di.”<br>→ “बीपी ज़्यादा है, खून की बहुत कमी – आज ही पीएचसी भेजें। सेव करूँ?”</div>
+  She speaks the home visit. AshaVaani fills the register, asks for anything missing, reads it back, saves it, flags the mother or newborn who must be referred <b>today</b>, and schedules the next visit.</p>
+  <div class="quote">“Sunita Devi, saat mahine pregnant, BP 150 by 100, Hb 6.8, iron ki goli di.”<br>→ “बीपी ज़्यादा है, खून की बहुत कमी – आज ही पीएचसी भेजें। अगली विज़िट: कल। सेव कर रही हूँ…”</div>
   <p>Working prototype: Hindi / Hinglish / English voice in, spoken Hindi out, runs with <b>docker compose up</b>, no API keys.</p>
-  <div class="foot"><span>Built by Divyansh Choubey (solo)</span><span>1 / 8</span></div>
+  <div class="foot"><span>Built by Divyansh Choubey (solo)</span><span>1 / 9</span></div>
 </section>
 
 <section class="s tight">
@@ -39,7 +39,7 @@ table { border-collapse: collapse; width: 100%; font-size: 20px; } td, th { bord
     <li>Existing government apps are form-based: many screens and small text fields, typed on a cheap phone while standing in a doorway.</li>
   </ul>
   <p><b>The problem:</b> the ASHA collects the right information, but typing and paperwork delay or lose the danger sign that should have triggered a same-day referral.</p>
-  <div class="foot"><span>AshaVaani</span><span>2 / 8</span></div>
+  <div class="foot"><span>AshaVaani</span><span>2 / 9</span></div>
 </section>
 
 <section class="s tight">
@@ -49,11 +49,12 @@ table { border-collapse: collapse; width: 100%; font-size: 20px; } td, th { bord
     <tr><th style="width:26%">Step</th><th>What happens</th></tr>
     <tr><td>1. Speak</td><td>The ASHA taps the mic and says the visit in her own words: Hindi, Hinglish or English, numbers and all.</td></tr>
     <tr><td>2. Understand</td><td>AshaVaani extracts name, visit type, pregnancy month, BP, Hb, weight, temperature, symptoms (it understands “soojan nahi” as <i>no</i> swelling) and medicines given.</td></tr>
-    <tr><td>3. Ask</td><td>If something essential is missing, it asks out loud: “बीपी कितना था?” For a newborn visit it asks for the weight.</td></tr>
-    <tr><td>4. Read back</td><td>It speaks the record and any danger signs, then asks “सेव करूँ?”. She says हाँ, नहीं, or a correction (“BP 140 by 90 tha”).</td></tr>
-    <tr><td>5. Act</td><td>Saved visits are ranked: emergency (call 108), refer today, watch. “Aaj ki report” speaks the day summary and who to see first. CSV export for the ANM / PHC.</td></tr>
+    <tr><td>3. Ask</td><td>If something essential is missing, it asks out loud: “बीपी कितना था?”. “नहीं लिया” (not measured) is accepted and flagged, so it never gets stuck.</td></tr>
+    <tr><td>4. Read back and auto-save</td><td>It speaks the record and danger signs, then saves by itself after 6 seconds. “नहीं / ruko” stops it, “हाँ” saves at once, or she speaks a correction (“BP 140 by 90 tha”).</td></tr>
+    <tr><td>5. Schedule</td><td>Next visit by voice (“agli visit 15 tarikh”, “5 din baad”, “agle somvar”), or set automatically: danger sign → tomorrow, routine pregnancy → monthly, newborn → the newborn-care visit days. Change it later: “Sunita ki agli visit kal”.</td></tr>
+    <tr><td>6. Act</td><td>“Aaj kiske ghar jaana hai” speaks today's visits, overdue first. Visits are ranked: emergency (call 108), refer today, watch. “Aaj ki report” gives the day summary. CSV export for the ANM / PHC.</td></tr>
   </table>
-  <div class="foot"><span>AshaVaani</span><span>3 / 8</span></div>
+  <div class="foot"><span>AshaVaani</span><span>3 / 9</span></div>
 </section>
 
 <section class="s tight">
@@ -72,10 +73,10 @@ table { border-collapse: collapse; width: 100%; font-size: 20px; } td, th { bord
         <li><b>Hearing the answer is faster than reading it.</b> A spoken “आज ही पीएचसी भेजें” lands immediately, even with low literacy or bright sunlight on the screen.</li>
         <li><b>The whole loop is voice:</b> record, follow-up question, read-back, yes/no, correction and day summary. Buttons exist only as a fallback.</li>
       </ul>
-      <div class="box" style="margin-top:18px"><h3>Quality check</h3>Nothing is saved without a spoken read-back and a “haan”. Required fields are asked for. Impossible values are rejected. Risk comes from fixed, tested thresholds, recomputed on the server, not guessed by an AI.</div>
+      <div class="box" style="margin-top:18px"><h3>Quality check</h3>Every record is read back before it is saved. Auto-save pauses while she talks, “नहीं” stops it, and an unclear reply never auto-saves. Missing readings are asked for, or marked “not taken” and flagged. Impossible values are rejected. Risk comes from fixed, tested thresholds, recomputed on the server, not guessed by an AI.</div>
     </div>
   </div>
-  <div class="foot"><span>AshaVaani</span><span>4 / 8</span></div>
+  <div class="foot"><span>AshaVaani</span><span>4 / 9</span></div>
 </section>
 
 <section class="s">
@@ -88,24 +89,39 @@ table { border-collapse: collapse; width: 100%; font-size: 20px; } td, th { bord
       <ul><li>About 2.5 crore pregnancies and births a year in India. These are the mothers and babies the ASHA visits.</li><li>ANMs and PHC medical officers get a clean, ranked list of high-risk cases instead of notebooks.</li><li>Block and district health officials get structured data without extra data entry.</li></ul></div>
   </div>
   <p style="margin-top:22px"><b>Start narrow:</b> ANC and newborn visits in Hindi-speaking districts first. These are the two visit types where a missed danger sign costs a life.</p>
-  <div class="foot"><span>AshaVaani</span><span>5 / 8</span></div>
+  <div class="foot"><span>AshaVaani</span><span>5 / 9</span></div>
 </section>
 
 <section class="s tight">
-  <div class="k">3 · What it depends on</div>
-  <h2>Dependencies and what happens if they get costly or stop</h2>
+  <div class="k">2 · Addressable market and business model</div>
+  <h2>One voice-register engine, many frontline workforces</h2>
+  <p>The engine (speak → extract fields → ask for what is missing → read back → flag → schedule) is not specific to health. Every frontline worker in India who fills forms in the field is a user. We start with ASHAs, then add verticals.</p>
   <table>
-    <tr><th style="width:24%">Dependency</th><th style="width:38%">Used for (today)</th><th>If it gets costly or stops working</th></tr>
-    <tr><td>Browser speech recognition (Web Speech API in Chrome / Edge)</td><td>Hindi (hi-IN) and English (en-IN) speech to text. Free, no key.</td><td>Swap to Bhashini (Government of India's free Indian-language speech API) or an open-source Indian ASR model (e.g. AI4Bharat IndicConformer / Whisper) run on our own server or on the phone for offline use. The parser does not care where the text comes from.</td></tr>
-    <tr><td>Browser text-to-speech</td><td>Spoken Hindi questions and read-backs.</td><td>Use Bhashini TTS or pre-recorded prompts. The read-back is also shown on screen.</td></tr>
-    <tr><td>Our parser and rules (no AI model)</td><td>Extracting fields and danger-sign rules.</td><td>We own this code, so there is no vendor cost. An LLM could later handle messier speech, but only to extract fields. Risk always stays with the fixed rules.</td></tr>
-    <tr><td>Internet</td><td>Cloud speech recognition in Chrome.</td><td>Planned offline mode: on-device speech recognition plus local storage, syncing when back in network.</td></tr>
+    <tr><th style="width:30%">Segment (users)</th><th style="width:30%">Who pays</th><th>How</th></tr>
+    <tr><td>ASHAs (about 10 lakh) and ANMs</td><td>State health missions (NHM), NGOs, CSR programmes</td><td>Per-district licence. Pilots funded by NGOs or CSR.</td></tr>
+    <tr><td>Anganwadi workers (about 13 lakh, child nutrition)</td><td>State women and child departments, NGOs</td><td>Per-district licence, same engine, new form.</td></tr>
+    <tr><td>Microfinance / NBFC loan officers, insurance and loan field verification</td><td><b>Private companies</b></td><td>Per worker per month (SaaS). Visit notes, collections, verification by voice.</td></tr>
+    <tr><td>Agri extension and FPO field staff</td><td>Agri companies, FPOs, state agriculture departments</td><td>Per worker per month. Crop and farmer visit records by voice.</td></tr>
   </table>
-  <div class="foot"><span>AshaVaani</span><span>6 / 8</span></div>
+  <p><b>Sizing:</b> at a proposed ₹50 per worker per month, ASHAs alone are a ₹60 crore a year market (10 lakh × ₹50 × 12), and ASHAs plus Anganwadi workers are about ₹138 crore a year. Private field-worker segments pay more per user and do not depend on government budgets.</p>
+  <div class="foot"><span>AshaVaani</span><span>6 / 9</span></div>
 </section>
 
 <section class="s tight">
-  <div class="k">4 · Launch plan</div>
+  <div class="k">3 · Third-party dependencies: cost and availability risk</div>
+  <h2>What it depends on, what it costs, and the fallback</h2>
+  <table>
+    <tr><th style="width:24%">Dependency</th><th style="width:38%">Used for (today) and cost</th><th>If it gets costly or stops working</th></tr>
+    <tr><td>Browser speech recognition (Web Speech API in Chrome / Edge, runs on Google's speech service)</td><td>Hindi (hi-IN) and English (en-IN) speech to text. <b>Cost: free</b>, no key. <b>Risk:</b> needs internet; browser vendor could limit or change it.</td><td>Swap to Bhashini (Government of India's free Indian-language speech API) or an open-source Indian ASR model (e.g. AI4Bharat IndicConformer / Whisper) run on our own server or on the phone for offline use. The parser does not care where the text comes from.</td></tr>
+    <tr><td>Browser text-to-speech</td><td>Spoken Hindi questions and read-backs. <b>Cost: free</b>, works on the phone.</td><td>Use Bhashini TTS or pre-recorded prompts. The read-back is also shown on screen.</td></tr>
+    <tr><td>Our parser, rules and scheduler (no AI model)</td><td>Extracting fields, dates, danger-sign rules, next visit. <b>Cost: our own code</b>, no per-use fee.</td><td>We own this code, so there is no vendor cost. An LLM could later handle messier speech, but only to extract fields. Risk always stays with the fixed rules.</td></tr>
+    <tr><td>Hosting and internet</td><td>A small Node server (Docker) for the register. Free tier today; a few hundred rupees a month per district at pilot scale. Speech needs internet.</td><td>Planned offline mode: on-device speech recognition plus local storage, syncing when back in network.</td></tr>
+  </table>
+  <div class="foot"><span>AshaVaani</span><span>7 / 9</span></div>
+</section>
+
+<section class="s tight">
+  <div class="k">4 · Go-to-market plan</div>
   <h2>Reach the first users, then grow</h2>
   <div class="cols">
     <div>
@@ -121,20 +137,21 @@ table { border-collapse: collapse; width: 100%; font-size: 20px; } td, th { bord
         <ul><li>Export to government reporting formats so data reaches the official system without double entry.</li><li>Funding: state NHM procurement plus CSR. The cost per ASHA is low because the core runs in the browser.</li></ul></div>
     </div>
   </div>
-  <div class="foot"><span>AshaVaani</span><span>7 / 8</span></div>
+  <div class="foot"><span>AshaVaani</span><span>8 / 9</span></div>
 </section>
 
 <section class="s">
   <div class="k">Prototype status</div>
   <h2>What works today</h2>
   <ul>
-    <li>Live voice input in Hindi (Devanagari), Hinglish and English, with a hands-free loop: speak → follow-up question → spoken read-back → हाँ / नहीं / correction.</li>
-    <li>Parses name, ANC or newborn visit, month, BP, Hb, weight (grams or kg), temperature (°C or °F), 9 symptoms with negation, and 5 medicines.</li>
-    <li>Danger-sign engine: emergency / refer today / watch, with bilingual alerts, recomputed on the server.</li>
-    <li>Ranked follow-up list, spoken day summary (“aaj ki report”), CSV export.</li>
-    <li><b>docker compose up</b> → http://localhost:3000. No API keys. 10 automated tests (node --test).</li>
+    <li>Live voice input in Hindi (Devanagari), Hinglish and English, with a hands-free loop: speak → follow-up question → spoken read-back → auto-save (stop, correct or save now by voice).</li>
+    <li>Parses name, ANC or newborn visit, month, BP, Hb, weight (“ढाई किलो”, “सत्रह सौ ग्राम”), temperature, 9 symptoms with negation, 5 medicines, and the next visit date (“15 tarikh”, “5 din baad”, “agle somvar”).</li>
+    <li>Never stuck: “नहीं लिया” or two unclear answers mark a reading as not taken and flag it.</li>
+    <li>Danger-sign engine: emergency / refer today / watch, with bilingual alerts, recomputed on the server. Next visit set automatically from risk and the newborn-care schedule.</li>
+    <li>Upcoming visits (overdue first), “aaj kiske ghar jaana hai”, spoken day summary, CSV export. Works on Android Chrome.</li>
+    <li><b>docker compose up</b> → http://localhost:3000. No API keys. 22 automated tests (node --test).</li>
   </ul>
   <p class="big" style="margin-top:20px"><b>AshaVaani:</b> she speaks once, the register fills itself, and no danger sign waits until tonight.</p>
-  <div class="foot"><span>Decision support only. Alerts follow standard danger-sign thresholds and are not a diagnosis.</span><span>8 / 8</span></div>
+  <div class="foot"><span>Decision support only. Alerts follow standard danger-sign thresholds and are not a diagnosis.</span><span>9 / 9</span></div>
 </section>
 </body></html>

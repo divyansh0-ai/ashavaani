@@ -83,3 +83,106 @@ test('Intent detection for confirmation and commands', () => {
   assert.strictEqual(P.detectIntent('aaj ki report sunao'), 'summary');
   assert.strictEqual(P.detectIntent('follow up list'), 'followup');
 });
+
+// ---------- next visit dates (fixed "today" = Monday 30 Nov 2026) ----------
+const TODAY = { today: new Date(2026, 10, 30) };
+
+test('Spoken next visit: "5 din baad" inside a full visit note', () => {
+  const v = P.parseVisit('Sunita Devi 7 mahine pregnant BP 150 by 100 agli visit 5 din baad', TODAY);
+  assert.strictEqual(v.nextVisit, '2026-12-05');
+  assert.strictEqual(v.nextVisitSource, 'spoken');
+  assert.strictEqual(v.name, 'Sunita Devi');
+  assert.strictEqual(v.monthsPregnant, 7);
+  assert.deepStrictEqual(v.bp, { systolic: 150, diastolic: 100 });
+});
+
+test('Spoken next visit in Hindi: "अगली विज़िट 15 तारीख"', () => {
+  const v = P.parseVisit('रीना कुमारी सात महीने की गर्भवती बीपी 120 बाय 80 अगली विज़िट 15 तारीख', TODAY);
+  assert.strictEqual(v.nextVisit, '2026-12-15');
+  assert.strictEqual(v.monthsPregnant, 7);
+  assert.strictEqual(v.name, 'रीना कुमारी');
+});
+
+test('Other date phrases', () => {
+  const d = (s) => P.parseVisit(s, TODAY).nextVisit;
+  assert.strictEqual(d('Kamla 6 mahine pregnant bp 118 by 76 agle hafte'), '2026-12-07');
+  assert.strictEqual(d('Anita ki agli visit shukravar ko'), '2026-12-04');
+  assert.strictEqual(d('agli visit somvar'), '2026-12-07');
+  assert.strictEqual(d('अगली विज़िट 5 दिसंबर'), '2026-12-05');
+  assert.strictEqual(d('next visit 3 January'), '2027-01-03');
+  assert.strictEqual(d('agli visit do hafte baad'), '2026-12-14');
+  assert.strictEqual(d('agli visit parson'), '2026-12-02');
+});
+
+test('No false next-visit dates', () => {
+  const a = P.parseVisit('Pooja ka baccha 5 din ka, kal se bukhar hai', TODAY);
+  assert.strictEqual(a.nextVisit, undefined);
+  assert.strictEqual(a.babyAgeDays, 5);
+  assert.strictEqual(P.parseVisit('Sita 6 mahine pregnant, delivery 7 March', TODAY).nextVisit, undefined);
+});
+
+test('"2 mahine baad" is a date, not the pregnancy month', () => {
+  const v = P.parseVisit('Pooja 2 mahine baad agli visit', TODAY);
+  assert.strictEqual(v.nextVisit, '2027-01-30');
+  assert.strictEqual(v.monthsPregnant, undefined);
+  assert.strictEqual(v.type, null);
+});
+
+test('Schedule-only command for an existing patient', () => {
+  const v = P.parseVisit('Geeta ki agli visit kal', TODAY);
+  assert.strictEqual(v.name, 'Geeta');
+  assert.strictEqual(v.nextVisit, '2026-12-01');
+  assert.ok(P.isScheduleOnly(v));
+  assert.ok(!P.isScheduleOnly(P.parseVisit('Geeta 7 mahine pregnant agli visit kal', TODAY)));
+});
+
+test('Suggested next visit follows risk and schedule', () => {
+  const sug = (s) => { const v = P.parseVisit(s, TODAY); return P.suggestNextVisit(v, P.assessRisk(v), TODAY).date; };
+  assert.strictEqual(sug('Sunita 7 mahine pregnant BP 150 by 100'), '2026-12-01');   // refer today -> check tomorrow
+  assert.strictEqual(sug('Reena 7 mahine pregnant BP 120 by 80 Hb 12'), '2026-12-30'); // routine monthly
+  assert.strictEqual(sug('Meena 9 mahine pregnant BP 118 by 78 Hb 11.5'), '2026-12-07'); // 9th month weekly
+  assert.strictEqual(sug('Pooja ka baccha 5 din ka wajan 2.8 kilo'), '2026-12-02');   // newborn schedule: day 7
+  assert.strictEqual(sug('Pooja ka baccha 5 din ka wajan 2.8 kilo doodh nahi pi raha'), '2026-12-01');
+});
+
+test('Read-back speaks the next visit and the auto-save prompt', () => {
+  const v = P.parseVisit('Sunita 7 mahine pregnant BP 120 by 80 agli visit kal', TODAY);
+  const s = P.readBack(v, P.assessRisk(v), 'hi', { autoSave: true, today: TODAY.today });
+  assert.ok(s.includes('अगली विज़िट: कल, मंगलवार, 1 दिसंबर'));
+  assert.ok(s.includes('रोकने के लिए नहीं बोलिए'));
+});
+
+// ---------- never stuck on the BP question ----------
+test('"नहीं लिया" skips BP and flags it', () => {
+  let v = P.parseVisit('Sunita pregnant hai');
+  assert.deepStrictEqual(P.missingFields(v), ['bp']);
+  v = P.applyAnswer(v, 'bp', 'random kuch bhi');
+  assert.deepStrictEqual(P.missingFields(v), ['bp']);       // app moves on after 2 such answers
+  v = P.applyAnswer(v, 'bp', 'नहीं लिया');
+  assert.deepStrictEqual(P.missingFields(v), []);
+  assert.ok(P.assessRisk(v).flags.some((f) => f.code === 'bp_not_taken'));
+  assert.ok(P.readBack(v, P.assessRisk(v), 'hi').includes('बीपी नहीं लिया'));
+  assert.deepStrictEqual(P.missingFields(P.skipField(P.parseVisit('Kamla pregnant'), 'bp')), []);
+});
+
+test('Spoken number words: "डेढ़ सौ बटा सौ", "एक सौ बीस बटा अस्सी", "सत्रह सौ ग्राम"', () => {
+  const v = P.parseVisit('Sunita pregnant hai');
+  assert.deepStrictEqual(P.applyAnswer(v, 'bp', 'डेढ़ सौ बटा सौ').bp, { systolic: 150, diastolic: 100 });
+  assert.deepStrictEqual(P.applyAnswer(v, 'bp', 'एक सौ बीस बटा अस्सी').bp, { systolic: 120, diastolic: 80 });
+  assert.strictEqual(P.parseVisit('पूजा का बच्चा वज़न सत्रह सौ ग्राम').weightKg, 1.7);
+  assert.strictEqual(P.parseVisit('पूजा का बच्चा वज़न ढाई किलो').weightKg, 2.5);
+});
+
+test('Name and type answers in natural speech', () => {
+  const v = P.parseVisit('7 mahine pregnant BP 120 by 80');
+  assert.strictEqual(P.applyAnswer(v, 'name', 'उसका नाम सुनीता देवी है').name, 'सुनीता देवी');
+  const u = P.parseVisit('Lakshmi BP 130 by 85');
+  assert.strictEqual(P.applyAnswer(u, 'type', 'पेट से है').type, 'anc');
+  assert.strictEqual(P.applyAnswer(u, 'type', 'beta hua hai').type, 'newborn');
+});
+
+test('Voice commands for the schedule', () => {
+  assert.strictEqual(P.detectIntent('aaj kiske ghar jaana hai'), 'due');
+  assert.strictEqual(P.detectIntent('ruko'), 'no');
+  assert.strictEqual(P.detectIntent('Sunita ka follow up 5 din baad'), null);   // data, not the follow-up list
+});

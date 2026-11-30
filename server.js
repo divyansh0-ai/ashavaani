@@ -46,21 +46,37 @@ function cleanVisit(input) {
   if (input.bp && num(input.bp.systolic, 60, 260) && num(input.bp.diastolic, 30, 180)) v.bp = { systolic: input.bp.systolic, diastolic: input.bp.diastolic };
   if (num(input.hb, 2, 20) !== undefined) v.hb = input.hb;
   if (num(input.weightKg, 0.3, 150) !== undefined) v.weightKg = input.weightKg;
+  if (!v.bp && input.bpSkipped === true) v.bpSkipped = true;
+  if (v.weightKg === undefined && input.weightSkipped === true) v.weightSkipped = true;
   if (num(input.monthsPregnant, 1, 10) !== undefined) v.monthsPregnant = input.monthsPregnant;
   if (num(input.babyAgeDays, 0, 60) !== undefined) v.babyAgeDays = input.babyAgeDays;
   if (input.temp && typeof input.temp === 'object') v.temp = { fever: !!input.temp.fever, celsius: num(input.temp.celsius, 30, 44) ?? null };
   v.symptoms = Array.isArray(input.symptoms) ? input.symptoms.filter((s) => typeof s === 'string').slice(0, 20) : [];
   v.given = Array.isArray(input.given) ? input.given.filter((s) => typeof s === 'string').slice(0, 20) : [];
   v.raw = String(input.raw || '').slice(0, 1000);
+  if (validDate(input.nextVisit)) {
+    v.nextVisit = input.nextVisit;
+    v.nextVisitSource = input.nextVisitSource === 'spoken' ? 'spoken' : 'auto';
+    if (input.nextVisitReason && typeof input.nextVisitReason.en === 'string') {
+      v.nextVisitReason = { en: input.nextVisitReason.en.slice(0, 160), hi: String(input.nextVisitReason.hi || '').slice(0, 160) };
+    }
+  }
   v.risk = P.assessRisk(v);
   return v;
 }
 
+// 'YYYY-MM-DD' that is a real calendar date
+function validDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = P.fromYmd(s);
+  return P.ymd(d) === s;
+}
+
 function toCsv(list) {
-  const cols = ['createdAt', 'name', 'type', 'monthsPregnant', 'babyAgeDays', 'bp', 'hb', 'weightKg', 'symptoms', 'given', 'riskLevel', 'flags', 'raw'];
+  const cols = ['createdAt', 'name', 'type', 'monthsPregnant', 'babyAgeDays', 'bp', 'hb', 'weightKg', 'symptoms', 'given', 'riskLevel', 'flags', 'nextVisit', 'nextVisitSource', 'raw'];
   const esc = (x) => '"' + String(x ?? '').replace(/"/g, '""') + '"';
   const rows = list.map((v) => [v.createdAt, v.name, v.type, v.monthsPregnant, v.babyAgeDays, v.bp ? v.bp.systolic + '/' + v.bp.diastolic : '', v.hb, v.weightKg,
-    (v.symptoms || []).join(' '), (v.given || []).join(' '), v.risk.level, v.risk.flags.map((f) => f.en).join(' | '), v.raw].map(esc).join(','));
+    (v.symptoms || []).join(' '), (v.given || []).join(' '), v.risk.level, v.risk.flags.map((f) => f.en).join(' | '), v.nextVisit, v.nextVisitSource, v.raw].map(esc).join(','));
   return '﻿' + cols.join(',') + '\n' + rows.join('\n');
 }
 
@@ -79,6 +95,21 @@ async function handleApi(req, res, url) {
   }
   if (url.pathname === '/api/visits' && req.method === 'DELETE') { saveVisits([]); return send(res, 200, { ok: true }); }
   const m = url.pathname.match(/^\/api\/visits\/([\w-]+)$/);
+  if (m && req.method === 'PATCH') {
+    // currently only the next visit date can be changed (set by voice: "Sunita ki agli visit kal")
+    let body;
+    try { body = await readBody(req); } catch (e) { return send(res, 400, { error: e.message }); }
+    if (!validDate(body.nextVisit)) return send(res, 400, { error: 'nextVisit must be YYYY-MM-DD' });
+    const list = loadVisits();
+    const v = list.find((x) => x.id === m[1]);
+    if (!v) return send(res, 404, { error: 'visit not found' });
+    v.nextVisit = body.nextVisit;
+    v.nextVisitSource = 'spoken';
+    delete v.nextVisitReason;
+    v.updatedAt = new Date().toISOString();
+    saveVisits(list);
+    return send(res, 200, v);
+  }
   if (m && req.method === 'DELETE') {
     const list = loadVisits().filter((v) => v.id !== m[1]);
     saveVisits(list);
