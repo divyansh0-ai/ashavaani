@@ -188,7 +188,9 @@
       esc(f.en) + '<small>' + esc(f.hi) + '</small></div>').join('');
   }
   function renderDraft(missing) {
+    const wasHidden = $('draftCard').classList.contains('hidden');
     $('draftCard').classList.remove('hidden');
+    if (wasHidden && window.innerWidth < 700) $('draftCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('draft').innerHTML = fieldChips(state.draft, missing) + (missing.length ? '' : flagsHtml(P.assessRisk(state.draft)));
   }
 
