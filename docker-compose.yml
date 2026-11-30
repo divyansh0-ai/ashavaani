@@ -1,0 +1,14 @@
+services:
+  ashavaani:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DATA_DIR=/app/data
+    volumes:
+      - ashavaani-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  ashavaani-data:

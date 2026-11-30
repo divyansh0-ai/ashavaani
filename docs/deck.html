@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>AshaVaani – Pitch Deck</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", system-ui, "Noto Sans Devanagari", sans-serif; color: #2a2118; }
+.s { width: 1280px; height: 720px; padding: 56px 72px; page-break-after: always; background: #fbf6ef; position: relative; overflow: hidden; }
+.s:nth-child(odd) { background: #fff; }
+h1 { font-size: 64px; margin: 0 0 8px; color: #c2410c; } h2 { font-size: 40px; margin: 0 0 22px; color: #9a3412; }
+.k { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: #a16207; font-weight: 700; margin-bottom: 10px; }
+p, li { font-size: 23px; line-height: 1.45; } li { margin: 6px 0; } ul { padding-left: 28px; margin: 0; }
+.big { font-size: 30px; line-height: 1.4; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.box { background: #fff3e6; border-radius: 16px; padding: 18px 24px; } .s:nth-child(even) .box { background: #fff; }
+.box h3 { margin: 0 0 8px; font-size: 24px; color: #c2410c; }
+.quote { font-size: 26px; background: #2a2118; color: #fde68a; padding: 16px 22px; border-radius: 12px; margin: 14px 0; }
+.foot { position: absolute; bottom: 26px; left: 72px; right: 72px; font-size: 15px; color: #7a6a5a; display: flex; justify-content: space-between; }
+table { border-collapse: collapse; width: 100%; font-size: 20px; } td, th { border-bottom: 1px solid #eadfd2; padding: 9px 10px; text-align: left; vertical-align: top; } th { color: #9a3412; }
+.tight li, .tight p, .tight td { font-size: 19px; } .tight .box { padding: 12px 20px; } .tight .box h3 { font-size: 21px; } .tight h2 { margin-bottom: 14px; }
+</style></head><body>
+
+<section class="s">
+  <div class="k">Scaler × Wispr Flow · India Runs on Voice · Theme: Healthcare access</div>
+  <h1>AshaVaani · आशा वाणी</h1>
+  <p class="big">A voice-first visit register for ASHA health workers.<br>
+  She speaks the home visit. AshaVaani fills the register, asks for anything missing, reads it back, and flags the mother or newborn who must be referred <b>today</b>.</p>
+  <div class="quote">“Sunita Devi, saat mahine pregnant, BP 150 by 100, Hb 6.8, iron ki goli di.”<br>→ “बीपी ज़्यादा है, खून की बहुत कमी – आज ही पीएचसी भेजें। सेव करूँ?”</div>
+  <p>Working prototype: Hindi / Hinglish / English voice in, spoken Hindi out, runs with <b>docker compose up</b>, no API keys.</p>
+  <div class="foot"><span>Built by Divyansh Choubey (solo)</span><span>1 / 8</span></div>
+</section>
+
+<section class="s tight">
+  <div class="k">1 · Problem</div>
+  <h2>Danger signs get written down late, or not at all</h2>
+  <ul>
+    <li>India's ASHA workers (about 10 lakh women) are the first health contact for pregnant women and newborns in villages. They visit homes and record every visit by hand in several paper registers and forms.</li>
+    <li>Recording happens <b>after</b> the visit, often at night. Readings like BP and Hb sit in a notebook. Nobody adds them up into “who is at risk today?”.</li>
+    <li>The conditions these readings reveal are the ones that kill. High blood pressure in pregnancy and bleeding are leading causes of maternal death. About half of pregnant women in India are anaemic (NFHS-5).</li>
+    <li>Existing government apps are form-based: many screens and small text fields, typed on a cheap phone while standing in a doorway.</li>
+  </ul>
+  <p><b>The problem:</b> the ASHA collects the right information, but typing and paperwork delay or lose the danger sign that should have triggered a same-day referral.</p>
+  <div class="foot"><span>AshaVaani</span><span>2 / 8</span></div>
+</section>
+
+<section class="s tight">
+  <div class="k">1 · Solution</div>
+  <h2>Speak the visit. Get a record and a referral alert.</h2>
+  <table>
+    <tr><th style="width:26%">Step</th><th>What happens</th></tr>
+    <tr><td>1. Speak</td><td>The ASHA taps the mic and says the visit in her own words: Hindi, Hinglish or English, numbers and all.</td></tr>
+    <tr><td>2. Understand</td><td>AshaVaani extracts name, visit type, pregnancy month, BP, Hb, weight, temperature, symptoms (it understands “soojan nahi” as <i>no</i> swelling) and medicines given.</td></tr>
+    <tr><td>3. Ask</td><td>If something essential is missing, it asks out loud: “बीपी कितना था?” For a newborn visit it asks for the weight.</td></tr>
+    <tr><td>4. Read back</td><td>It speaks the record and any danger signs, then asks “सेव करूँ?”. She says हाँ, नहीं, or a correction (“BP 140 by 90 tha”).</td></tr>
+    <tr><td>5. Act</td><td>Saved visits are ranked: emergency (call 108), refer today, watch. “Aaj ki report” speaks the day summary and who to see first. CSV export for the ANM / PHC.</td></tr>
+  </table>
+  <div class="foot"><span>AshaVaani</span><span>3 / 8</span></div>
+</section>
+
+<section class="s tight">
+  <div class="k">Why voice comes first</div>
+  <h2>Voice is the product, not a feature</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Her hands are busy.</b> She is holding a BP cuff, a weighing scale or a baby, standing in a doorway. Typing is physically impractical.</li>
+        <li><b>She already talks the visit.</b> ASHAs report to ANMs and families by speaking. AshaVaani captures what she already says.</li>
+        <li><b>Mixed language is normal.</b> “BP 150 by 100, iron ki goli di” is how readings are actually said. Forms force one script and one field at a time.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><b>Hearing the answer is faster than reading it.</b> A spoken “आज ही पीएचसी भेजें” lands immediately, even with low literacy or bright sunlight on the screen.</li>
+        <li><b>The whole loop is voice:</b> record, follow-up question, read-back, yes/no, correction and day summary. Buttons exist only as a fallback.</li>
+      </ul>
+      <div class="box" style="margin-top:18px"><h3>Quality check</h3>Nothing is saved without a spoken read-back and a “haan”. Required fields are asked for. Impossible values are rejected. Risk comes from fixed, tested thresholds, recomputed on the server, not guessed by an AI.</div>
+    </div>
+  </div>
+  <div class="foot"><span>AshaVaani</span><span>4 / 8</span></div>
+</section>
+
+<section class="s">
+  <div class="k">2 · Who it is for</div>
+  <h2>Users and how many there could be</h2>
+  <div class="cols">
+    <div class="box"><h3>Primary user: the ASHA</h3>
+      <ul><li>About 10 lakh ASHAs across rural and urban India.</li><li>Women from the village, usually educated to class 8–10, using a basic Android phone.</li><li>Each makes many home visits a month: pregnant women (ANC) and newborns (home-based newborn care).</li></ul></div>
+    <div class="box"><h3>Who benefits</h3>
+      <ul><li>About 2.5 crore pregnancies and births a year in India. These are the mothers and babies the ASHA visits.</li><li>ANMs and PHC medical officers get a clean, ranked list of high-risk cases instead of notebooks.</li><li>Block and district health officials get structured data without extra data entry.</li></ul></div>
+  </div>
+  <p style="margin-top:22px"><b>Start narrow:</b> ANC and newborn visits in Hindi-speaking districts first. These are the two visit types where a missed danger sign costs a life.</p>
+  <div class="foot"><span>AshaVaani</span><span>5 / 8</span></div>
+</section>
+
+<section class="s tight">
+  <div class="k">3 · What it depends on</div>
+  <h2>Dependencies and what happens if they get costly or stop</h2>
+  <table>
+    <tr><th style="width:24%">Dependency</th><th style="width:38%">Used for (today)</th><th>If it gets costly or stops working</th></tr>
+    <tr><td>Browser speech recognition (Web Speech API in Chrome / Edge)</td><td>Hindi (hi-IN) and English (en-IN) speech to text. Free, no key.</td><td>Swap to Bhashini (Government of India's free Indian-language speech API) or an open-source Indian ASR model (e.g. AI4Bharat IndicConformer / Whisper) run on our own server or on the phone for offline use. The parser does not care where the text comes from.</td></tr>
+    <tr><td>Browser text-to-speech</td><td>Spoken Hindi questions and read-backs.</td><td>Use Bhashini TTS or pre-recorded prompts. The read-back is also shown on screen.</td></tr>
+    <tr><td>Our parser and rules (no AI model)</td><td>Extracting fields and danger-sign rules.</td><td>We own this code, so there is no vendor cost. An LLM could later handle messier speech, but only to extract fields. Risk always stays with the fixed rules.</td></tr>
+    <tr><td>Internet</td><td>Cloud speech recognition in Chrome.</td><td>Planned offline mode: on-device speech recognition plus local storage, syncing when back in network.</td></tr>
+  </table>
+  <div class="foot"><span>AshaVaani</span><span>6 / 8</span></div>
+</section>
+
+<section class="s tight">
+  <div class="k">4 · Launch plan</div>
+  <h2>Reach the first users, then grow</h2>
+  <div class="cols">
+    <div>
+      <div class="box"><h3>Months 0–2 · Pilot one block</h3>
+        <ul><li>Partner with one PHC through its medical officer and ANMs. Onboard 20–30 ASHAs at their monthly PHC meeting. It's a link that opens in Chrome, so there's nothing to install.</li><li>Collect real recordings to tune the parser to local accents and words.</li></ul></div>
+      <div class="box" style="margin-top:16px"><h3>Measure</h3>
+        <ul><li>Time to record a visit (voice vs. register).</li><li>Share of high-risk cases referred the same day.</li><li>Read-back correction rate (parser accuracy).</li></ul></div>
+    </div>
+    <div>
+      <div class="box"><h3>Months 3–9 · District</h3>
+        <ul><li>Use pilot results to approach the district NHM office and health-focused NGOs and CSR programmes.</li><li>Add offline mode, more languages (Bengali, Marathi, Tamil) and more visit types (immunisation, TB follow-up).</li></ul></div>
+      <div class="box" style="margin-top:16px"><h3>Year 1+ · State scale</h3>
+        <ul><li>Export to government reporting formats so data reaches the official system without double entry.</li><li>Funding: state NHM procurement plus CSR. The cost per ASHA is low because the core runs in the browser.</li></ul></div>
+    </div>
+  </div>
+  <div class="foot"><span>AshaVaani</span><span>7 / 8</span></div>
+</section>
+
+<section class="s">
+  <div class="k">Prototype status</div>
+  <h2>What works today</h2>
+  <ul>
+    <li>Live voice input in Hindi (Devanagari), Hinglish and English, with a hands-free loop: speak → follow-up question → spoken read-back → हाँ / नहीं / correction.</li>
+    <li>Parses name, ANC or newborn visit, month, BP, Hb, weight (grams or kg), temperature (°C or °F), 9 symptoms with negation, and 5 medicines.</li>
+    <li>Danger-sign engine: emergency / refer today / watch, with bilingual alerts, recomputed on the server.</li>
+    <li>Ranked follow-up list, spoken day summary (“aaj ki report”), CSV export.</li>
+    <li><b>docker compose up</b> → http://localhost:3000. No API keys. 10 automated tests (node --test).</li>
+  </ul>
+  <p class="big" style="margin-top:20px"><b>AshaVaani:</b> she speaks once, the register fills itself, and no danger sign waits until tonight.</p>
+  <div class="foot"><span>Decision support only. Alerts follow standard danger-sign thresholds and are not a diagnosis.</span><span>8 / 8</span></div>
+</section>
+</body></html>

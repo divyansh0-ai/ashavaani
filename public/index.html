@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AshaVaani – voice register for ASHA workers</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩺</text></svg>">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">🩺</span>
+      <div>
+        <h1>AshaVaani <small>आशा वाणी</small></h1>
+        <p class="tag">Speak the home visit. We fill the register and flag danger signs.</p>
+      </div>
+    </div>
+    <label class="lang">Voice language
+      <select id="lang">
+        <option value="hi-IN">हिंदी / Hinglish</option>
+        <option value="en-IN">English (India)</option>
+      </select>
+    </label>
+  </header>
+
+  <main>
+    <section class="card speak">
+      <div id="status" class="status">Tap the mic and speak the visit · माइक दबाकर विज़िट बोलिए</div>
+      <button id="mic" class="mic" aria-label="Start speaking">
+        <svg viewBox="0 0 24 24" width="48" height="48" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg>
+      </button>
+      <div id="transcript" class="transcript" aria-live="polite"></div>
+      <p id="nosupport" class="warn hidden">Voice input needs Chrome or Edge (and microphone permission). You can still type below.</p>
+      <form id="typeForm" class="typeform">
+        <input id="typeInput" autocomplete="off" placeholder="…or type: Sunita Devi 7 mahine pregnant BP 150 by 100 Hb 6.8 iron di">
+        <button type="submit">Send</button>
+      </form>
+      <div class="samples">
+        <span>Try a sample:</span>
+        <button data-sample="Sunita Devi, 7 mahine pregnant, BP 150 by 100, Hb 6 point 8, iron ki goli di">High-risk ANC</button>
+        <button data-sample="रीना कुमारी सात महीने की गर्भवती बीपी 120 बाय 80 एचबी 11.5 आयरन की गोली दी">Normal (हिंदी)</button>
+        <button data-sample="Pooja ka baccha 5 din ka, wajan 1700 gram, doodh nahi pi raha">Newborn</button>
+        <button data-sample="Anita 5 mahine pregnant iron di">Missing BP</button>
+      </div>
+      <label class="auto"><input type="checkbox" id="autoListen" checked> Hands-free: listen again after speaking</label>
+    </section>
+
+    <section id="draftCard" class="card draft hidden">
+      <h2>Visit being recorded <small>दर्ज हो रही विज़िट</small></h2>
+      <div id="draft"></div>
+      <div id="question" class="question hidden"></div>
+      <div class="actions">
+        <button id="saveBtn" class="primary">✔ Save · हाँ</button>
+        <button id="discardBtn">✖ Discard · नहीं</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2>Today's register <small>आज का रजिस्टर</small></h2>
+        <div class="tools">
+          <button id="speakSummary">🔊 Speak summary</button>
+          <a href="/api/export.csv" class="btn">⬇ CSV</a>
+          <button id="clearAll" class="ghost">Clear demo data</button>
+        </div>
+      </div>
+      <div id="stats" class="stats"></div>
+      <h3>Follow up first <small>पहले इनसे मिलें</small></h3>
+      <div id="followup"></div>
+      <h3>All visits</h3>
+      <div id="visits"></div>
+    </section>
+
+    <section class="card how">
+      <h2>Voice commands</h2>
+      <ul>
+        <li><b>Record a visit:</b> “Sunita Devi, 7 mahine pregnant, BP 150 by 100, Hb 6.8, iron ki goli di”</li>
+        <li><b>Confirm:</b> “हाँ / haan / save” · <b>Reject:</b> “नहीं / nahi” · <b>Correct:</b> “BP 140 by 90 tha”</li>
+        <li><b>Day summary:</b> “आज की रिपोर्ट / aaj ki report” · <b>Priority list:</b> “follow up list”</li>
+      </ul>
+      <p class="fine">Decision support only: flags follow standard ANC and newborn danger-sign thresholds and tell the ASHA whom to refer. They are not a diagnosis.</p>
+    </section>
+  </main>
+
+  <script src="/js/parser.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
