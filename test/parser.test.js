@@ -136,13 +136,79 @@ test('Schedule-only command for an existing patient', () => {
   assert.ok(!P.isScheduleOnly(P.parseVisit('Geeta 7 mahine pregnant agli visit kal', TODAY)));
 });
 
-test('Suggested next visit follows risk and schedule', () => {
-  const sug = (s) => { const v = P.parseVisit(s, TODAY); return P.suggestNextVisit(v, P.assessRisk(v), TODAY).date; };
-  assert.strictEqual(sug('Sunita 7 mahine pregnant BP 150 by 100'), '2026-12-01');   // refer today -> check tomorrow
-  assert.strictEqual(sug('Reena 7 mahine pregnant BP 120 by 80 Hb 12'), '2026-12-30'); // routine monthly
-  assert.strictEqual(sug('Meena 9 mahine pregnant BP 118 by 78 Hb 11.5'), '2026-12-07'); // 9th month weekly
-  assert.strictEqual(sug('Pooja ka baccha 5 din ka wajan 2.8 kilo'), '2026-12-02');   // newborn schedule: day 7
-  assert.strictEqual(sug('Pooja ka baccha 5 din ka wajan 2.8 kilo doodh nahi pi raha'), '2026-12-01');
+test('Guideline schedule for a healthy mother or baby', () => {
+  const plan = (s) => { const v = P.parseVisit(s, TODAY); return P.planNextVisit(v, P.assessRisk(v), TODAY); };
+  // pregnancy: monthly home visit, weekly in the 9th month
+  assert.strictEqual(plan('Reena 7 mahine pregnant BP 120 by 80 Hb 12').date, '2026-12-30');
+  assert.strictEqual(plan('Meena 9 mahine pregnant BP 118 by 78 Hb 11.5').date, '2026-12-07');
+  // newborn, facility birth: HBNC days 3, 7, 14, 21, 28, 42
+  assert.strictEqual(plan('Pooja ka baccha 5 din ka wajan 2.8 kilo').date, '2026-12-02');      // day 7
+  assert.strictEqual(plan('Pooja ka baccha 2 din ka wajan 2.8 kilo').date, '2026-12-01');      // day 3
+  assert.strictEqual(plan('Pooja ka baccha 30 din ka wajan 3.4 kilo').date, '2026-12-12');     // day 42 = 12 days later
+  // home birth adds the day-1 visit
+  assert.strictEqual(plan('baccha ghar par hua, aaj hi paida hua 0 din ka wajan 3 kilo').date, '2026-12-01');
+  // after 42 days: HBYC visit at 3 months (91 days)
+  assert.strictEqual(plan('Pooja ka baccha 60 din ka wajan 4.5 kilo').date, P.ymd(P.addDays(TODAY.today, 31)));
+  assert.ok(plan('Reena 7 mahine pregnant BP 120 by 80 Hb 12').healthy);
+});
+
+test('Healthy: next visit set by the routine schedule, nothing asked', () => {
+  const v = P.parseVisit('Reena 7 mahine pregnant BP 120 by 80 Hb 12', TODAY);
+  const s = P.scheduleNextVisit(v, TODAY);
+  assert.strictEqual(s.askAsha, false);
+  assert.strictEqual(s.visit.nextVisit, '2026-12-30');
+  assert.strictEqual(s.visit.nextVisitSource, 'schedule');
+  assert.ok(P.readBack(s.visit, P.assessRisk(s.visit), 'hi', { today: TODAY.today }).includes('नियमित अगली विज़िट'));
+});
+
+test('Not healthy: the ASHA decides the next visit, with a guideline suggestion', () => {
+  const v = P.parseVisit('Sunita 7 mahine pregnant BP 150 by 100', TODAY);
+  const s = P.scheduleNextVisit(v, TODAY);
+  assert.strictEqual(s.askAsha, true);
+  assert.strictEqual(s.visit.nextVisit, undefined);
+  assert.strictEqual(s.visit.nextVisitSuggestion.date, '2026-12-01');               // referral -> check tomorrow
+  const q = P.nextVisitQuestion(s.visit, 'hi', false, TODAY);
+  assert.ok(q.includes('बीपी ज़्यादा है') && q.includes('अगली विज़िट कब करेंगी') && q.includes('कल'));
+  // she names a day
+  const a = P.applyAnswer(s.visit, 'nextVisit', '3 दिन बाद', TODAY);
+  assert.strictEqual(a.nextVisit, '2026-12-03');
+  assert.strictEqual(a.nextVisitSource, 'asha');
+  assert.ok(P.isAnswered(a, 'nextVisit'));
+  // she agrees with the suggestion
+  const b = P.applyAnswer(s.visit, 'nextVisit', 'ठीक है', TODAY);
+  assert.strictEqual(b.nextVisit, '2026-12-01');
+  // other ways of saying a day
+  assert.strictEqual(P.applyAnswer(s.visit, 'nextVisit', 'कल', TODAY).nextVisit, '2026-12-01');
+  assert.strictEqual(P.applyAnswer(s.visit, 'nextVisit', 'सोमवार', TODAY).nextVisit, '2026-12-07');
+  assert.strictEqual(P.applyAnswer(s.visit, 'nextVisit', 'एक हफ्ते बाद', TODAY).nextVisit, '2026-12-07');
+  // unclear: not answered (the app retries, then uses the suggestion)
+  const c = P.applyAnswer(s.visit, 'nextVisit', 'kuch bhi', TODAY);
+  assert.ok(!P.isAnswered(c, 'nextVisit'));
+  assert.strictEqual(P.acceptSuggestion(c, 'suggested').nextVisit, '2026-12-01');
+  // a date she already said in the note is never asked again
+  const said = P.scheduleNextVisit(P.parseVisit('Sunita 7 mahine pregnant BP 150 by 100 agli visit parson', TODAY), TODAY);
+  assert.strictEqual(said.askAsha, false);
+  assert.strictEqual(said.visit.nextVisit, '2026-12-02');
+});
+
+test('Sick newborn: danger signs, and the ASHA is asked', () => {
+  const v = P.parseVisit('बेबी का नाम पूजा, 5 दिन का, वेट 2 किलो 800 ग्राम, दूध नहीं पी रहा, पीलिया है', TODAY);
+  const codes = P.assessRisk(v).flags.map((f) => f.code);
+  assert.ok(codes.includes('nb_not_feeding') && codes.includes('nb_jaundice'));
+  const s = P.scheduleNextVisit(v, TODAY);
+  assert.strictEqual(s.askAsha, true);
+  assert.strictEqual(s.visit.nextVisitSuggestion.date, '2026-12-01');
+});
+
+test('More danger signs from the ASHA modules', () => {
+  const codes = (s) => P.assessRisk(P.parseVisit(s)).flags.map((f) => f.code);
+  assert.ok(codes('Kamla 8 mahine pregnant bp 120 by 80 paani aa raha hai').includes('water_leak'));
+  assert.ok(codes('Kamla 8 mahine pregnant bp 120 by 80 pet mein dard').includes('abdominal_pain'));
+  assert.ok(codes('Kamla 6 mahine pregnant bp 120 by 80 judwa bachche').includes('twins'));
+  assert.ok(codes('Pooja ka baccha 4 din ka wajan 3 kilo bahut sust hai').includes('nb_lethargy'));
+  assert.ok(codes('Pooja ka baccha 4 din ka wajan 3 kilo pasli chal rahi').includes('nb_chest_indrawing'));
+  assert.ok(codes('Pooja ka baccha 4 din ka wajan 3 kilo temperature 35 degree').includes('nb_cold'));
+  assert.ok(!codes('Pooja ka baccha 4 din ka wajan 3 kilo peeliya nahi').includes('nb_jaundice'));
 });
 
 test('Read-back speaks the next visit and the auto-save prompt', () => {

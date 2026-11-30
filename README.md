@@ -25,7 +25,7 @@ Open **http://localhost:3000** in **Chrome or Edge** and allow the microphone.
 2. AshaVaani reads back the record plus *"बीपी ज़्यादा है - आज ही पीएचसी भेजें… अगली विज़िट: कल"* and **saves automatically after 6 seconds**.
 3. Say **"नहीं / ruko"** to stop, **"हाँ"** to save at once, or speak a correction: *"BP 140 by 90 tha"*, *"agli visit 15 tarikh"*.
 4. Leave something out (for example the BP) and it asks: **"बीपी कितना था?"** Say the reading, or **"नहीं लिया"** if it was not measured. It never gets stuck: after 2 unclear answers it moves on and flags "BP not taken".
-5. Say the next visit in the note (*"agli visit 5 din baad / 15 tarikh / agle somvar / kal"*) or let AshaVaani set it from the risk and visit schedule. Change it later: *"Sunita ki agli visit kal"*.
+5. **Next visit:** for a healthy mother or baby it is set by the routine ASHA schedule. If there is any danger sign, AshaVaani suggests a date and **the ASHA decides**: *"अगली विज़िट कब करेंगी? सुझाव: कल"*. She answers *"कल"*, *"3 दिन बाद"*, *"सोमवार"* or *"ठीक है"*. She can also say a date in the note (*"agli visit 15 tarikh"*) or change it later (*"Sunita ki agli visit kal"*).
 6. Say **"aaj kiske ghar jaana hai"** for today's visits, or **"aaj ki report"** for the day summary.
 
 No microphone? Type in the box or use the sample buttons. The flow is the same.
@@ -34,19 +34,31 @@ No microphone? Type in the box or use the sample buttons. The flow is the same.
 
 | Part | What it does |
 |---|---|
-| `public/js/app.js` | Voice loop: browser speech recognition (`hi-IN` / `en-IN`) → parse → spoken follow-up questions → spoken read-back → auto-save countdown (stop / correct / save now by voice). Hands-free mode reopens the mic after each prompt. Upcoming-visits list and spoken "who to visit today". |
-| `public/js/parser.js` | Turns Devanagari, Hinglish or English speech into fields: name, visit type, pregnancy month, BP, Hb, weight (g/kg, "ढाई किलो", "सत्रह सौ ग्राम"), temperature (°C/°F), symptoms with negation ("soojan nahi"), medicines given, and the **next visit date** ("5 din baad", "15 tarikh", "agle somvar", "5 दिसंबर"). Also holds the danger-sign rules, the next-visit schedule and the read-back text. |
-| `server.js` | Plain Node HTTP server. Stores visits in a JSON file in a Docker volume, **recomputes risk on the server** so stored flags always match the rules, and exports CSV. |
-| `test/parser.test.js` | 22 tests covering Hindi/Hinglish parsing, negation, spoken numbers, dates, next-visit scheduling, skipped readings, follow-up merging and risk levels. |
+| `public/js/dates.js` | Calendar-day helpers and spoken/printed dates ("कल, मंगलवार, 1 दिसंबर"). Dates are stored as `YYYY-MM-DD`, so they never shift with time zones. |
+| `public/js/care.js` | **Clinical rules only**: danger signs for pregnancy and newborns, and the next-visit schedule, with sources. Kept separate from language so a health expert can review it alone. |
+| `public/js/parser.js` | **Language only**: understands Devanagari, Hinglish and English exactly as Chrome writes it ("120 बाई 80", "बेबी का वेट 2 किलो 800 ग्राम", "डेढ़ सौ बटा सौ", "agli visit 15 tarikh"), with negation ("soojan nahi"). Builds the questions and the spoken read-back. |
+| `public/js/app.js` | The voice loop: listen → ask for missing facts → next visit (routine, or asked) → read back → auto-save. Hands-free, never asks the same question three times, survives Chrome's speech quirks. |
+| `server.js` | Plain Node HTTP server, no dependencies. Validates every field, **recomputes risk on the server**, stores visits in a JSON file (atomic writes) and exports CSV. |
+| `test/` | **35 tests**: 28 for language and care rules (`parser.test.js`), 7 for the API (`api.test.js`). Run `node --test`. |
+
+### Next visit: healthy vs. not healthy
+- **Healthy mother or baby (no danger sign):** the routine ASHA schedule sets the date automatically.
+  - Pregnancy: monthly home visit, weekly in the 9th month (birth preparedness).
+  - Newborn, HBNC: days **3, 7, 14, 21, 28, 42** after a facility birth. A home birth adds **day 1**.
+  - Young child, HBYC: **3, 6, 9, 12, 15 months**.
+- **Not healthy (any danger sign):** the ASHA decides. AshaVaani suggests the guideline follow-up (danger sign or referral → tomorrow, swelling → 2 days, anaemia → 2 weeks…) and asks *"अगली विज़िट कब करेंगी?"*. She says a day or "ठीक है". If she can't be understood twice, the suggestion is used and she can change it later.
 
 ### Danger-sign rules (decision support, not diagnosis)
-- **Pregnancy:** BP ≥ 140/90 → refer today. ≥ 160/110 → very high. High BP with headache or blurred vision → emergency. Hb < 7 → severe anaemia, refer. Hb < 11 → anaemia, iron and recheck. Bleeding or fits → call 108. Reduced fetal movement → refer.
-- **Newborn:** not feeding, fast breathing, fever, cold to touch → refer today. Fits → 108. Weight < 1.8 kg → SNCU. Weight < 2.5 kg → low birth weight, extra visits.
+- **Pregnancy:** bleeding or fits → call 108. BP ≥ 140/90 → refer today (≥ 160/110 very high). High BP with headache or blurred vision → emergency. Water leaking, severe abdominal pain, difficulty breathing, reduced baby movement → refer today. Hb < 7 → severe anaemia, refer. Hb < 11 → anaemia, iron, check in 2 weeks. Swelling, fever, twins, BP not taken → watch.
+- **Newborn:** fits → 108. Not feeding, fast or difficult breathing, chest indrawing, lethargy, jaundice, fever ≥ 37.5 °C, too cold (< 35.5 °C) → refer today. Weight < 1.8 kg → SNCU. Weight < 2.5 kg → low birth weight, extra visits. Cord red or pus, vomiting, weight not taken → watch.
 
-### Next visit date
-- **Spoken:** "agli visit 5 din baad", "15 tarikh", "agle somvar", "kal", "5 दिसंबर", "2 hafte baad".
-- **Automatic if not spoken:** danger sign → tomorrow (check the referral happened). Swelling → 2 days. Anaemia → 2 weeks. Routine pregnancy → monthly (weekly in the 9th month). Newborn → next home-based newborn care day (3, 7, 14, 21, 28, 42).
-- **"Aaj kiske ghar jaana hai"** speaks today's and tomorrow's visits. The register shows overdue visits first.
+### Sources
+- Home Based Newborn Care (HBNC), MoHFW: https://hbnc-hbyc.mohfw.gov.in/about/hbnc
+- Home Based Care for Young Child (HBYC), MoHFW + MWCD: https://hbnc-hbyc.mohfw.gov.in/about/hbyc
+- PMSMA, high-risk pregnancy follow-up: https://pmsma.mohfw.gov.in/about-scheme/
+
+### Date phrases understood
+"agli visit 5 din baad", "15 tarikh", "agle somvar", "kal", "parson", "5 दिसंबर", "2 hafte baad", "एक हफ्ते बाद". **"Aaj kiske ghar jaana hai"** speaks today's and tomorrow's visits, and the register lists overdue visits first.
 
 ### Quality checks built in
 1. **Read-back before save.** Every record is spoken back first. Auto-save waits 6 seconds and pauses while she is talking. "नहीं" stops it, and an unclear reply never auto-saves.

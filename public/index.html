@@ -13,7 +13,7 @@
       <span class="logo">🩺</span>
       <div>
         <h1>AshaVaani <small>आशा वाणी</small></h1>
-        <p class="tag">Speak the home visit. We fill the register and flag danger signs. <span class="ver">v2.1</span></p>
+        <p class="tag">Speak the home visit. We fill the register and flag danger signs. <span class="ver">v3.0</span></p>
       </div>
     </div>
     <label class="lang">Voice language
@@ -85,7 +85,8 @@
       <ul>
         <li><b>Record a visit:</b> “Sunita Devi, 7 mahine pregnant, BP 150 by 100, Hb 6.8, iron ki goli di”</li>
         <li><b>Auto-save:</b> after the read-back it saves by itself in 6 seconds. <b>Stop:</b> “नहीं / ruko” · <b>Save now:</b> “हाँ” · <b>Correct:</b> “BP 140 by 90 tha”</li>
-        <li><b>Next visit:</b> “agli visit 15 tarikh” · “5 din baad” · “agle somvar” · “kal”. Not said? It is set from the risk and the visit schedule.</li>
+        <li><b>Next visit:</b> healthy mother or baby → set by the routine ASHA schedule (pregnancy: monthly, weekly in the 9th month; newborn: HBNC days 3, 7, 14, 21, 28, 42; child: HBYC 3–15 months). Not healthy → the app suggests a date and <b>the ASHA decides</b>: “कल”, “3 दिन बाद”, “ठीक है”.</li>
+        <li><b>Say a date any time:</b> “agli visit 15 tarikh” · “5 din baad” · “agle somvar” · “kal”</li>
         <li><b>Change a date later:</b> “Sunita ki agli visit kal” · right after saving: “agli visit parson”</li>
         <li><b>BP / weight not measured?</b> Say “नहीं लिया”. It is noted and flagged for a check.</li>
         <li><b>Day summary:</b> “आज की रिपोर्ट / aaj ki report” · <b>Today's visits:</b> “aaj kiske ghar jaana hai” · <b>Priority list:</b> “follow up list”</li>
@@ -94,6 +95,8 @@
     </section>
   </main>
 
+  <script src="/js/dates.js"></script>
+  <script src="/js/care.js"></script>
   <script src="/js/parser.js"></script>
   <script src="/js/app.js"></script>
 </body>

@@ -163,10 +163,15 @@
     const field = state.askField;
     state.lastHeard = text;
     state.draft = P.applyAnswer(state.draft, field, text);
-    if (P.missingFields(state.draft).includes(field)) {
+    if (!P.isAnswered(state.draft, field)) {
       state.tries[field] = (state.tries[field] || 0) + 1;
-      // BP / weight may simply not have been measured: after 2 unclear answers, move on and flag it
-      if (state.tries[field] >= 2 && (field === 'bp' || field === 'weight')) state.draft = P.skipField(state.draft, field);
+      if (state.tries[field] >= 2) {
+        // never ask the same thing a third time:
+        // BP / weight may simply not have been measured -> mark "not taken" (flagged for a check);
+        // next visit -> use the guideline suggestion (she can still change it by voice)
+        if (field === 'bp' || field === 'weight') state.draft = P.skipField(state.draft, field);
+        if (field === 'nextVisit') state.draft = P.acceptSuggestion(state.draft, 'suggested');
+      }
     }
     proceed();
   }
@@ -197,29 +202,32 @@
     ask(m('notUnderstood'));                      // unclear answer: never auto-save on a guess
   }
 
+  // The conversation: ask for missing facts, then the next visit (healthy -> routine schedule,
+  // not healthy -> the ASHA decides), then read back and save.
   function proceed() {
     stopCountdown();
-    const d = state.draft;
-    const missing = P.missingFields(d);
-    if (!missing.length && d.nextVisitSource !== 'spoken') {
-      const s = P.suggestNextVisit(d, P.assessRisk(d));
-      d.nextVisit = s.date; d.nextVisitSource = 'auto'; d.nextVisitReason = s.reason;
-    }
-    renderDraft(missing);
-    if (missing.length) {
-      state.mode = 'asking';
-      state.askField = missing[0];
-      const q = (state.tries[state.askField] ? P.RETRY : P.QUESTIONS)[state.askField][L()];
-      state.relistened = false;
-      renderQuestion(state.askField, q);
-      $('saveBtn').disabled = true;
-      return ask(q);
-    }
+    const missing = P.missingFields(state.draft);
+    if (missing.length) return askField(missing[0], missing);
+    const plan = P.scheduleNextVisit(state.draft);
+    state.draft = plan.visit;
+    if (plan.askAsha) return askField('nextVisit', []);
+    renderDraft([]);
     state.mode = 'confirm';
     state.askField = null;
     $('question').classList.add('hidden');
     $('saveBtn').disabled = false;
-    ask(P.readBack(d, P.assessRisk(d), L(), { autoSave: autoSave() }), startCountdown);
+    ask(P.readBack(state.draft, P.assessRisk(state.draft), L(), { autoSave: autoSave() }), startCountdown);
+  }
+  function askField(field, missing) {
+    state.mode = 'asking';
+    state.askField = field;
+    state.relistened = false;
+    const retry = !!state.tries[field];
+    const q = field === 'nextVisit' ? P.nextVisitQuestion(state.draft, L(), retry) : (retry ? P.RETRY : P.QUESTIONS)[field][L()];
+    renderDraft(missing);
+    renderQuestion(field, q);
+    $('saveBtn').disabled = true;
+    ask(q);
   }
 
   // ---------- auto-save countdown ----------
@@ -285,7 +293,8 @@
   const QUICK = {
     type: [['गर्भवती', 'Pregnant · गर्भवती'], ['नवजात', 'Newborn · नवजात']],
     bp: [['नहीं लिया', 'BP not taken · नहीं लिया']],
-    weight: [['नहीं लिया', 'Weight not taken · नहीं लिया']]
+    weight: [['नहीं लिया', 'Weight not taken · नहीं लिया']],
+    nextVisit: [['ठीक है', '✓ Suggested · ठीक है'], ['कल', 'Tomorrow · कल'], ['3 दिन बाद', 'In 3 days · 3 दिन बाद'], ['1 हफ्ते बाद', 'In a week · 1 हफ्ते बाद']]
   };
   function renderQuestion(field, q) {
     const heard = state.tries[field] && state.lastHeard ? '<div class="heard">🎤 सुना / heard: “' + esc(state.lastHeard) + '”</div>' : '';
@@ -356,10 +365,19 @@
     return risk.flags.map((f) => '<div class="flag ' + f.level + '">' + (f.level === 'emergency' ? '🚨 ' : f.level === 'urgent' ? '⚠️ ' : '• ') +
       esc(f.en) + '<small>' + esc(f.hi) + '</small></div>').join('');
   }
+  function howDecided(v) {
+    const why = v.nextVisitReason && v.nextVisitReason.en;
+    if (v.nextVisitSource === 'schedule') return 'routine schedule' + (why ? ': ' + why : '');
+    if (v.nextVisitSource === 'suggested') return 'guideline suggestion' + (why ? ': ' + why : '');
+    return 'decided by ASHA';
+  }
   function nextVisitHtml(v) {
+    if (!v.nextVisit && v.nextVisitSuggestion) {
+      return '<div class="nextline ask">📅 Not healthy, so the ASHA decides the next visit. Suggested: <b>' +
+        esc(P.formatDate(v.nextVisitSuggestion.date, 'en')) + '</b> <small>(' + esc(v.nextVisitSuggestion.reason.en) + ')</small></div>';
+    }
     if (!v.nextVisit) return '';
-    const how = v.nextVisitSource === 'spoken' ? 'set by voice' : 'auto: ' + ((v.nextVisitReason && v.nextVisitReason.en) || 'schedule');
-    return '<div class="nextline">📅 Next visit: <b>' + esc(P.formatDate(v.nextVisit, 'en')) + '</b> <small>(' + esc(how) +
+    return '<div class="nextline">📅 Next visit: <b>' + esc(P.formatDate(v.nextVisit, 'en')) + '</b> <small>(' + esc(howDecided(v)) +
       ') · change it by saying “agli visit 15 tarikh”</small></div>';
   }
   function renderDraft(missing) {
@@ -367,7 +385,7 @@
     $('draftCard').classList.remove('hidden');
     if (wasHidden && window.innerWidth < 700) $('draftCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('draft').innerHTML = fieldChips(state.draft, missing) +
-      (missing.length ? '' : flagsHtml(P.assessRisk(state.draft)) + nextVisitHtml(state.draft));
+      (missing && missing.length ? '' : flagsHtml(P.assessRisk(state.draft)) + nextVisitHtml(state.draft));
   }
 
   function isToday(iso) { return new Date(iso).toDateString() === new Date().toDateString(); }
@@ -402,7 +420,7 @@
     $('upcoming').innerHTML = due.length ? due.slice(0, 12).map(({ v, diff }) =>
       '<div class="due"><span class="dot ' + v.risk.level + '"></span><b>' + esc(v.name) + '</b> ' + dueBadge(diff) +
       '<span class="meta">' + esc(P.formatDate(v.nextVisit, 'en')) + ' · ' +
-      esc(v.nextVisitSource === 'spoken' ? 'set by voice' : ((v.nextVisitReason && v.nextVisitReason.en) || 'auto')) + '</span></div>').join('')
+      esc(howDecided(v)) + '</span></div>').join('')
       : '<p class="empty">No visits scheduled yet.</p>';
 
     const fu = state.visits.filter((v) => v.risk.level !== 'normal')

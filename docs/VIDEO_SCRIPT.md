@@ -10,14 +10,14 @@
 **0:20–1:05 · High-risk pregnancy: speak, read back, auto-save (live voice)**
 1. Tap the mic and say:
    *"Sunita Devi, saat mahine pregnant, BP 150 by 100, Hb 6 point 8, iron ki goli di."*
-2. The app reads back the danger signs (high BP, severe anaemia) and *"अगली विज़िट: कल"*.
-3. **Say nothing.** Let the green countdown run out so it saves by itself.
-> "It understood Hinglish, flagged high BP and severe anaemia, and because it's a referral case it scheduled a check-up for tomorrow. I didn't touch the screen: it read the record back and saved it. Saying 'nahi' would have stopped it."
+2. Because she is **not healthy**, the app asks: *"बीपी ज़्यादा है… अगली विज़िट कब करेंगी? सुझाव: कल"*. Answer: **"कल"**.
+3. It reads back the danger signs and the date. **Say nothing**, and let the green countdown save it by itself.
+> "It understood Hinglish and flagged high BP and severe anaemia. Because she's not healthy, the ASHA decides the next visit, and the app suggests tomorrow from the guidelines. A healthy mother or baby is scheduled automatically from the official ASHA schedule."
 
 **1:05–1:40 · Missing BP, without getting stuck**
 1. Mic: *"Anita, paanch mahine pregnant, iron di."*
 2. The app asks: **"बीपी कितना था?"**. Answer: **"नहीं लिया"** (not taken).
-3. Show "BP not taken – get it checked this week" and the next visit date. It auto-saves.
+3. "BP not taken" is flagged, so the app asks when she'll visit next. Say **"ठीक है"** to accept the suggestion. It auto-saves.
 > "If a reading wasn't taken, it doesn't get stuck. It notes it and reminds her to get it checked."
 
 **1:40–2:10 · Next visit by voice, and a correction**

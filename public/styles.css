@@ -82,3 +82,4 @@ button.ghost { color: var(--muted); }
 }
 .ver { font-size: .72rem; background: #f1f5f9; color: #475569; border-radius: 99px; padding: .05rem .45rem; margin-left: .3rem; }
 .heard { margin-top: .35rem; font-weight: 500; font-size: .88rem; color: #6d28d9; }
+.nextline.ask { background: #ede9fe; color: #5b21b6; }

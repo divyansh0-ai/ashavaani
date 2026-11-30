@@ -51,7 +51,7 @@ table { border-collapse: collapse; width: 100%; font-size: 20px; } td, th { bord
     <tr><td>2. Understand</td><td>AshaVaani extracts name, visit type, pregnancy month, BP, Hb, weight, temperature, symptoms (it understands “soojan nahi” as <i>no</i> swelling) and medicines given.</td></tr>
     <tr><td>3. Ask</td><td>If something essential is missing, it asks out loud: “बीपी कितना था?”. “नहीं लिया” (not measured) is accepted and flagged, so it never gets stuck.</td></tr>
     <tr><td>4. Read back and auto-save</td><td>It speaks the record and danger signs, then saves by itself after 6 seconds. “नहीं / ruko” stops it, “हाँ” saves at once, or she speaks a correction (“BP 140 by 90 tha”).</td></tr>
-    <tr><td>5. Schedule</td><td>Next visit by voice (“agli visit 15 tarikh”, “5 din baad”, “agle somvar”), or set automatically: danger sign → tomorrow, routine pregnancy → monthly, newborn → the newborn-care visit days. Change it later: “Sunita ki agli visit kal”.</td></tr>
+    <tr><td>5. Next visit</td><td><b>Healthy:</b> set by the routine ASHA schedule (pregnancy monthly, weekly in the 9th month; newborn HBNC days 3, 7, 14, 21, 28, 42; child HBYC 3–15 months). <b>Not healthy:</b> the ASHA decides. The app suggests a guideline date and asks “अगली विज़िट कब करेंगी?”, and she says “कल”, “3 दिन बाद” or “ठीक है”.</td></tr>
     <tr><td>6. Act</td><td>“Aaj kiske ghar jaana hai” speaks today's visits, overdue first. Visits are ranked: emergency (call 108), refer today, watch. “Aaj ki report” gives the day summary. CSV export for the ANM / PHC.</td></tr>
   </table>
   <div class="foot"><span>AshaVaani</span><span>3 / 9</span></div>
@@ -140,16 +140,16 @@ table { border-collapse: collapse; width: 100%; font-size: 20px; } td, th { bord
   <div class="foot"><span>AshaVaani</span><span>8 / 9</span></div>
 </section>
 
-<section class="s">
+<section class="s tight">
   <div class="k">Prototype status</div>
   <h2>What works today</h2>
   <ul>
     <li>Live voice input in Hindi (Devanagari), Hinglish and English, with a hands-free loop: speak → follow-up question → spoken read-back → auto-save (stop, correct or save now by voice).</li>
     <li>Parses name, ANC or newborn visit, month, BP, Hb, weight (“ढाई किलो”, “सत्रह सौ ग्राम”), temperature, 9 symptoms with negation, 5 medicines, and the next visit date (“15 tarikh”, “5 din baad”, “agle somvar”).</li>
     <li>Never stuck: “नहीं लिया” or two unclear answers mark a reading as not taken and flag it.</li>
-    <li>Danger-sign engine: emergency / refer today / watch, with bilingual alerts, recomputed on the server. Next visit set automatically from risk and the newborn-care schedule.</li>
+    <li>Danger signs from the ASHA modules for pregnancy and newborns (emergency / refer today / watch), recomputed on the server. Healthy → routine HBNC / HBYC / pregnancy schedule; not healthy → the ASHA decides the next visit, with a guideline suggestion.</li>
     <li>Upcoming visits (overdue first), “aaj kiske ghar jaana hai”, spoken day summary, CSV export. Works on Android Chrome.</li>
-    <li><b>docker compose up</b> → http://localhost:3000. No API keys. 22 automated tests (node --test).</li>
+    <li><b>docker compose up</b> → http://localhost:3000. No API keys. 35 automated tests (language, care rules and API).</li>
   </ul>
   <p class="big" style="margin-top:20px"><b>AshaVaani:</b> she speaks once, the register fills itself, and no danger sign waits until tonight.</p>
   <div class="foot"><span>Decision support only. Alerts follow standard danger-sign thresholds and are not a diagnosis.</span><span>9 / 9</span></div>
