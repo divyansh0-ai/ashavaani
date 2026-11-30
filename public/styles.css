@@ -80,3 +80,5 @@ button.ghost { color: var(--muted); }
   .mic { width: 128px; height: 128px; }
   .actions button { flex: 1; padding: .8rem; font-size: 1.05rem; }
 }
+.ver { font-size: .72rem; background: #f1f5f9; color: #475569; border-radius: 99px; padding: .05rem .45rem; margin-left: .3rem; }
+.heard { margin-top: .35rem; font-weight: 500; font-size: .88rem; color: #6d28d9; }

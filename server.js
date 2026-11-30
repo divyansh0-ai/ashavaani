@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const P = require('./public/js/parser.js');
 
+const VERSION = '2.1';
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'visits.json');
@@ -47,6 +48,7 @@ function cleanVisit(input) {
   if (num(input.hb, 2, 20) !== undefined) v.hb = input.hb;
   if (num(input.weightKg, 0.3, 150) !== undefined) v.weightKg = input.weightKg;
   if (!v.bp && input.bpSkipped === true) v.bpSkipped = true;
+  if (!v.bp && input.bpNormal === true) v.bpNormal = true;
   if (v.weightKg === undefined && input.weightSkipped === true) v.weightSkipped = true;
   if (num(input.monthsPregnant, 1, 10) !== undefined) v.monthsPregnant = input.monthsPregnant;
   if (num(input.babyAgeDays, 0, 60) !== undefined) v.babyAgeDays = input.babyAgeDays;
@@ -81,7 +83,7 @@ function toCsv(list) {
 }
 
 async function handleApi(req, res, url) {
-  if (url.pathname === '/api/health') return send(res, 200, { ok: true });
+  if (url.pathname === '/api/health') return send(res, 200, { ok: true, version: VERSION });
   if (url.pathname === '/api/visits' && req.method === 'GET') return send(res, 200, loadVisits());
   if (url.pathname === '/api/visits' && req.method === 'POST') {
     let v;

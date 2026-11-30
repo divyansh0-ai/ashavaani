@@ -27,7 +27,7 @@
   function normalise(text) {
     let t = String(text || '').toLowerCase();
     t = t.replace(/[०-९]/g, (d) => DEVANAGARI_DIGITS[d]);
-    t = t.replace(/[,،।]/g, ' ');
+    t = t.replace(/[,،।]/g, ' ').replace(/(?<!\d)\.|\.(?!\d)/g, ' ');
     // "6 point 8" / "6 पॉइंट 8" -> 6.8
     t = t.replace(/(\d+)\s*(?:point|पॉइंट|पॉइन्ट|प्वाइंट|दशमलव)\s*(\d+)/g, '$1.$2');
     // "डेढ़" -> 1.5, "ढाई" -> 2.5 (common for weights and "डेढ़ सौ" = 150)
@@ -47,18 +47,18 @@
 
   // ---------- keyword tables ----------
   const KW = {
-    pregnant: ['गर्भवती', 'प्रेग्नेंट', 'प्रेगनेंट', 'pregnant', 'garbhvati', 'garbhwati', 'गर्भ', 'pregnancy'],
-    newborn: ['नवजात', 'newborn', 'new born', 'शिशु', 'बच्चा', 'बच्चे', 'बच्ची', 'baby', 'bachcha', 'baccha', 'bachha', 'bacha', 'bachche', 'bachi', 'navjaat', 'shishu'],
-    bp: ['बीपी', 'बी पी', 'ब्लड प्रेशर', 'blood pressure', 'bp', 'b p'],
+    pregnant: ['गर्भवती', 'प्रेग्नेंट', 'प्रेगनेंट', 'प्रेग्नेंसी', 'प्रेगनेंसी', 'pregnant', 'garbhvati', 'garbhwati', 'गर्भ', 'pregnancy'],
+    newborn: ['नवजात', 'newborn', 'new born', 'शिशु', 'बच्चा', 'बच्चे', 'बच्ची', 'बेबी', 'बालक', 'बालिका', 'baby', 'bachcha', 'baccha', 'bachha', 'bacha', 'bachche', 'bachi', 'navjaat', 'shishu'],
+    bp: ['बीपी', 'बी पी', 'ब्लड प्रेशर', 'प्रेशर', 'blood pressure', 'pressure', 'bp', 'b p'],
     hb: ['एचबी', 'एच बी', 'हीमोग्लोबिन', 'हिमोग्लोबिन', 'hemoglobin', 'haemoglobin', 'hb', 'h b'],
-    weight: ['वजन', 'वज़न', 'weight', 'wajan', 'vajan', 'wazan'],
-    temp: ['बुखार', 'तापमान', 'टेंपरेचर', 'टेम्परेचर', 'fever', 'temperature', 'temp', 'bukhar']
+    weight: ['वजन', 'वज़न', 'वेट', 'वेइट', 'weight', 'wajan', 'vajan', 'wazan'],
+    temp: ['बुखार', 'फीवर', 'तापमान', 'टेंपरेचर', 'टेम्परेचर', 'fever', 'temperature', 'temp', 'bukhar']
   };
   const SYMPTOMS = {
     bleeding: ['खून बह', 'खून आ', 'ब्लीडिंग', 'bleeding', 'khoon beh', 'khoon aa', 'रक्तस्राव'],
     headache: ['सिर दर्द', 'सिरदर्द', 'सर दर्द', 'headache', 'sir dard', 'sar dard'],
     blurredVision: ['धुंधला', 'धुँधला', 'blurred', 'blurry', 'dhundhla', 'kam dikh', 'कम दिख'],
-    swelling: ['सूजन', 'swelling', 'soojan', 'sujan'],
+    swelling: ['सूजन', 'स्वेलिंग', 'swelling', 'soojan', 'sujan'],
     convulsions: ['दौरा', 'दौरे', 'झटके', 'convulsion', 'fits', 'seizure', 'daura', 'jhatke'],
     notFeeding: ['दूध नहीं', 'दूध नही', 'not feeding', 'doodh nahi', 'feeding nahi', 'पी नहीं रहा', 'पी नहीं रही'],
     fastBreathing: ['तेज सांस', 'तेज़ सांस', 'तेज साँस', 'fast breathing', 'tez saans', 'saans tez', 'सांस तेज'],
@@ -68,15 +68,16 @@
   const GIVEN = {
     iron: ['आयरन', 'iron', 'ifa', 'आईएफए', 'लोहे की गोली', 'खून की गोली'],
     calcium: ['कैल्शियम', 'calcium'],
-    vaccine: ['टीका', 'टीके', 'टीकाकरण', 'vaccine', 'tika', 'teeka', 'injection', 'इंजेक्शन', 'tt'],
+    vaccine: ['टीका', 'टीके', 'टीकाकरण', 'वैक्सीन', 'vaccine', 'tika', 'teeka', 'injection', 'इंजेक्शन', 'tt'],
     ors: ['ors', 'ओआरएस', 'घोल'],
     deworming: ['कीड़े की गोली', 'albendazole', 'deworming', 'keede ki goli']
   };
   // phrases that introduce the next visit date
   const NEXT_KW = ['अगली विज़िट', 'अगली विजिट', 'अगली विसिट', 'अगली बार', 'अगली मुलाकात', 'अगली तारीख', 'अगली जांच', 'अगली जाँच',
-    'agli visit', 'agli baar', 'agli bar', 'agli tarikh', 'agli jaanch', 'next visit', 'next checkup', 'follow up', 'follow-up',
+    'नेक्स्ट विजिट', 'नेक्स्ट विज़िट', 'agli visit', 'agli baar', 'agli bar', 'agli tarikh', 'agli jaanch', 'next visit', 'next checkup', 'follow up', 'follow-up',
     'फॉलो अप', 'फ़ॉलो अप', 'दोबारा', 'dobara', 'फिर से आना', 'फिर आना', 'फिर आऊंगी', 'फिर आऊँगी', 'phir aana', 'phir se aana', 'phir aaungi'];
   const NEGATIONS = ['नहीं', 'नही', 'nahi', 'nahin', 'no', 'not', 'नो'];
+  const FIELD_STOP = [].concat(KW.hb, KW.weight, KW.temp, KW.pregnant, NEXT_KW, ...Object.values(GIVEN));
 
   function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function kwRegex(list) {
@@ -215,18 +216,32 @@
   }
 
   // ---------- field extractors ----------
+  // After the word "BP": any short joining word between the two numbers ("by", "बाय", "बाई", "बटा", "बटे", "/",
+  // "के ऊपर"...), but never reaching into the next field ("bp 120 weight 52" is not a BP).
+  // Without the word "BP": only an explicit "120/80" or "120 by 80".
   function extractBP(t) {
     const hit = findKw(t, KW.bp);
-    const zone = hit ? t.slice(hit.end, hit.end + 30) : t;
-    const re = hit
-      ? /(\d{2,3})\s*(?:\/|by|बाय|बटा|over|ओवर|पर|on|के|upon|and|-)?\s*(?:ऊपर\s*)?(\d{2,3})/
-      : /(\d{2,3})\s*(?:\/|by|बाय|बटा|over|ओवर)\s*(\d{2,3})/;
-    const m = zone.match(re);
+    let m;
+    if (hit) {
+      let zone = t.slice(hit.end, hit.end + 40);
+      const stop = findKw(zone, FIELD_STOP);
+      if (stop) zone = zone.slice(0, stop.index);
+      m = zone.match(/(\d{2,3})(?!\d)\D{0,12}?(\d{2,3})(?!\d)/);
+    } else {
+      m = t.match(/(\d{2,3})\s*(?:\/|by|बाय|बाई|बटा|बटे|over|ओवर|upon)\s*(\d{2,3})(?!\d)/);
+    }
     if (!m) return null;
     const a = parseInt(m[1], 10), b = parseInt(m[2], 10);
     const sys = Math.max(a, b), dia = Math.min(a, b);
     if (sys < 60 || sys > 260 || dia < 30 || dia > 180) return null;
     return { systolic: sys, diastolic: dia };
+  }
+  const NORMAL_RE = /(नॉर्मल|नार्मल|normal|ठीक|theek|thik|सही|sahi)/;
+  function bpSaidNormal(t) {
+    const hit = findKw(t, KW.bp);
+    if (!hit) return false;
+    const z = t.slice(hit.end, hit.end + 25);
+    return NORMAL_RE.test(z) && !/(नहीं|नही|nahi|nahin|not)/.test(z);
   }
   function extractHb(t) {
     const v = numberAfter(t, KW.hb, 20);
@@ -235,7 +250,10 @@
   function extractWeight(t) {
     const hit = findKw(t, KW.weight);
     if (!hit) return null;
-    const m = t.slice(hit.end, hit.end + 30).match(/(\d+(?:\.\d+)?)\s*(ग्राम|gram|grams|g\b|किलो|kilo|kg|केजी)?/);
+    const zone = t.slice(hit.end, hit.end + 30);
+    const kgg = zone.match(/(\d+)\s*(?:किलो|kilo|kg|केजी)\s*(\d{2,3})\s*(?:ग्राम|gram|grams|g)(?![a-z])/);
+    if (kgg) return Math.round((parseInt(kgg[1], 10) + parseInt(kgg[2], 10) / 1000) * 100) / 100;
+    const m = zone.match(/(\d+(?:\.\d+)?)\s*(ग्राम|gram|grams|g\b|किलो|kilo|kg|केजी)?/);
     if (!m) return null;
     let v = parseFloat(m[1]);
     if ((m[2] && /ग्राम|gram|^g$/.test(m[2])) || v > 300) v = v / 1000; // grams -> kg
@@ -262,18 +280,23 @@
 
   const NAME_STOP = ['नाम', 'naam', 'name', 'मरीज', 'मरीज़', 'patient', 'visit', 'विजिट', 'मिलने', 'आज', 'aaj', 'की', 'का', 'ka', 'ki', 'है', 'hai', 'is', 'जी', 'ji', 'को', 'ko',
     'उसका', 'उनका', 'इसका', 'इनका', 'मेरा', 'uska', 'unka', 'iska', 'mera', 'my', 'her', 'his', 'the'];
+  // name = words before the first number or keyword, or the words right after "नाम / naam / name"
   function extractName(t) {
-    // name = words before the first number or known keyword
+    const nm = t.match(/(?:^|\s)(?:नाम|naam|name)\s+(.*)$/);
+    if (nm) { const n = nameFrom(nm[1]); if (n) return n; }
+    return nameFrom(t);
+  }
+  function nameFrom(z) {
     const all = [].concat(KW.pregnant, KW.newborn, KW.bp, KW.hb, KW.weight, KW.temp, NEXT_KW,
       ...Object.values(SYMPTOMS), ...Object.values(GIVEN));
-    let cut = t.length;
-    const d = t.search(/\d/);
+    let cut = z.length;
+    const d = z.search(/\d/);
     if (d >= 0) cut = Math.min(cut, d);
-    const hit = findKw(t, all);
+    const hit = findKw(z, all);
     if (hit) cut = Math.min(cut, hit.index);
-    let words = t.slice(0, cut).split(' ').filter(Boolean);
+    let words = z.slice(0, cut).split(' ').filter(Boolean);
     const named = words.findIndex((w) => w === 'नाम' || w === 'naam' || w === 'name');
-    if (named >= 0 && named < words.length - 1) words = words.slice(named + 1);   // "...naam Sunita hai"
+    if (named >= 0 && named < words.length - 1) words = words.slice(named + 1);
     while (words.length && NAME_STOP.includes(words[0])) words.shift();
     while (words.length && NAME_STOP.includes(words[words.length - 1])) words.pop();
     words = words.slice(0, 4);
@@ -294,7 +317,7 @@
     else if (hasKw(t, KW.newborn, true)) v.type = 'newborn';
     if (months) v.monthsPregnant = months;
     if (v.type === 'newborn' && days !== null) v.babyAgeDays = days;
-    const bp = extractBP(t); if (bp) v.bp = bp;
+    const bp = extractBP(t); if (bp) v.bp = bp; else if (bpSaidNormal(t)) v.bpNormal = true;
     const hb = extractHb(t); if (hb !== null) v.hb = hb;
     const w = extractWeight(t); if (w !== null) v.weightKg = w;
     const temp = extractTemp(t); if (temp) v.temp = temp;
@@ -317,7 +340,7 @@
     const miss = [];
     if (!v.name) miss.push('name');
     if (!v.type) miss.push('type');
-    if (v.type === 'anc' && !v.bp && !v.bpSkipped) miss.push('bp');
+    if (v.type === 'anc' && !v.bp && !v.bpSkipped && !v.bpNormal) miss.push('bp');
     if (v.type === 'newborn' && v.weightKg === undefined && !v.weightSkipped) miss.push('weight');
     return miss;
   }
@@ -344,7 +367,9 @@
       else if (hasKw(t, KW.pregnant, true) || /महिला|औरत|पेट से|उम्मीद से|mahila|aurat|pet se|ummeed se|woman|mother|माँ|maa/.test(t)) out.type = 'anc';
     } else if (field === 'bp') {
       const bp = extractBP('bp ' + t);
-      if (bp) { out.bp = bp; delete out.bpSkipped; } else if (isSkipAnswer(rawAnswer)) out.bpSkipped = true;
+      if (bp) { out.bp = bp; delete out.bpSkipped; delete out.bpNormal; }
+      else if (isSkipAnswer(rawAnswer)) out.bpSkipped = true;
+      else if (NORMAL_RE.test(t)) out.bpNormal = true;   // answer "normal tha" / "ठीक था"
     } else if (field === 'weight') {
       const w = extractWeight('weight ' + t);
       if (w !== null) { out.weightKg = w; delete out.weightSkipped; } else if (isSkipAnswer(rawAnswer)) out.weightSkipped = true;
@@ -458,6 +483,7 @@
     if (v.type === 'anc') p.push(hi ? (v.monthsPregnant ? v.monthsPregnant + ' महीने की गर्भवती' : 'गर्भवती') : (v.monthsPregnant ? v.monthsPregnant + ' months pregnant' : 'pregnant'));
     if (v.type === 'newborn') p.push(hi ? 'नवजात शिशु' + (v.babyAgeDays !== undefined ? ', ' + v.babyAgeDays + ' दिन' : '') : 'newborn' + (v.babyAgeDays !== undefined ? ', ' + v.babyAgeDays + ' days old' : ''));
     if (v.bp) p.push((hi ? 'बीपी ' + v.bp.systolic + ' बटा ' : 'BP ' + v.bp.systolic + ' over ') + v.bp.diastolic);
+    else if (v.bpNormal) p.push(hi ? 'बीपी नॉर्मल' : 'BP normal');
     else if (v.bpSkipped) p.push(hi ? 'बीपी नहीं लिया' : 'BP not taken');
     if (v.hb !== undefined) p.push((hi ? 'एचबी ' : 'Hb ') + v.hb);
     if (v.weightKg !== undefined) p.push((hi ? 'वज़न ' + v.weightKg + ' किलो' : 'weight ' + v.weightKg + ' kg'));

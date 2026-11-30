@@ -33,13 +33,13 @@
   function speak(text, then) {
     const id = ++speakSeq;
     if (!('speechSynthesis' in window)) { if (then) then(); return; }
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang();
-    const voices = window.speechSynthesis.getVoices();
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    synth.resume();
+    const voices = synth.getVoices();
     const voice = voices.find((v) => v.lang === lang()) || voices.find((v) => v.lang.startsWith(lang().slice(0, 2)));
-    if (voice) u.voice = voice;
-    u.rate = 0.95;
+    // Chrome's online voices stop after ~15 s and never fire "end", so speak sentence by sentence
+    const parts = String(text).split(/(?<=[.।?!])\s+/).filter((x) => x.trim());
     $('mic').classList.add('speaking');
     let done = false;
     const finish = () => {
@@ -49,9 +49,16 @@
       $('mic').classList.remove('speaking');
       if (then) then();
     };
-    u.onend = finish; u.onerror = finish;
-    setTimeout(finish, 2500 + text.length * 120); // safety net if onend never fires
-    window.speechSynthesis.speak(u);
+    parts.forEach((part, i) => {
+      const u = new SpeechSynthesisUtterance(part);
+      u.lang = lang();
+      if (voice) u.voice = voice;
+      u.rate = 0.95;
+      if (i === parts.length - 1) { u.onend = finish; u.onerror = finish; }
+      synth.speak(u);
+    });
+    if (!parts.length) finish();
+    setTimeout(finish, 2500 + text.length * 90); // safety net if the voice never reports "end"
   }
   // speak; then run `after` and (in hands-free mode) open the mic for the answer
   function ask(text, after) {
@@ -65,7 +72,10 @@
   // ---------- speech in ----------
   function listen() {
     if (!SR) { $('nosupport').classList.remove('hidden'); return; }
-    if (state.listening) { stopListening(false); return; }   // second tap = "I'm done speaking"
+    if (state.listening) {                 // tapping while the mic is open: finish only if she already spoke
+      if (state.heard) stopListening(false);
+      return;
+    }
     speakSeq++;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     $('mic').classList.remove('speaking');
@@ -75,6 +85,7 @@
     rec.continuous = false;
     rec.maxAlternatives = 1;
     let finalText = '';
+    let interimText = '';
     rec.onstart = () => { state.listening = true; $('mic').classList.add('on'); if (!state.countdown) setStatus(m('listening')); };
     rec.onresult = (e) => {
       state.heard = true;   // pauses the auto-save countdown while she is talking
@@ -83,6 +94,7 @@
         if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
         else interim += e.results[i][0].transcript;
       }
+      interimText = interim;
       $('transcript').innerHTML = esc(finalText) + '<span class="interim">' + esc(interim) + '</span>';
     };
     rec.onerror = (e) => {
@@ -96,11 +108,18 @@
       state.heard = false;
       $('mic').classList.remove('on');
       if (state.dropNextResult) { state.dropNextResult = false; return; }
-      const text = finalText.trim();
-      if (text) handleUtterance(text);
-      else if (state.countdown) renderCountdown();           // silence during auto-save is fine
-      else if (state.mode === 'asking') setStatus(m('didNotCatch'));
-      else if (state.mode === 'idle') setStatus(state.lastResult || m('idle'));   // keep the last result on screen
+      // some phones never mark the last words as final: use what was heard
+      const text = finalText.trim() || interimText.trim();
+      if (text) return handleUtterance(text);
+      if (state.countdown) return renderCountdown();             // silence during auto-save is fine
+      if (state.mode === 'asking') {
+        if (handsFree() && !state.relistened) {                  // ask once more and reopen the mic
+          state.relistened = true;
+          return ask(m('didNotCatch'));
+        }
+        return setStatus(m('didNotCatch') + ' 🎤');
+      }
+      if (state.mode === 'idle') setStatus(state.lastResult || m('idle'));   // keep the last result on screen
     };
     state.rec = rec;
     try { rec.start(); } catch (e) { state.listening = false; }
@@ -142,6 +161,7 @@
   // answer to a follow-up question; never loop forever on the same question
   function onAnswer(text) {
     const field = state.askField;
+    state.lastHeard = text;
     state.draft = P.applyAnswer(state.draft, field, text);
     if (P.missingFields(state.draft).includes(field)) {
       state.tries[field] = (state.tries[field] || 0) + 1;
@@ -190,6 +210,7 @@
       state.mode = 'asking';
       state.askField = missing[0];
       const q = (state.tries[state.askField] ? P.RETRY : P.QUESTIONS)[state.askField][L()];
+      state.relistened = false;
       renderQuestion(state.askField, q);
       $('saveBtn').disabled = true;
       return ask(q);
@@ -267,7 +288,8 @@
     weight: [['नहीं लिया', 'Weight not taken · नहीं लिया']]
   };
   function renderQuestion(field, q) {
-    $('question').innerHTML = '❓ ' + esc(q) + (QUICK[field] ? '<div class="quick">' +
+    const heard = state.tries[field] && state.lastHeard ? '<div class="heard">🎤 सुना / heard: “' + esc(state.lastHeard) + '”</div>' : '';
+    $('question').innerHTML = '❓ ' + esc(q) + heard + (QUICK[field] ? '<div class="quick">' +
       QUICK[field].map(([say, label]) => '<button data-say="' + esc(say) + '">' + esc(label) + '</button>').join('') + '</div>' : '');
     $('question').classList.remove('hidden');
   }
@@ -318,6 +340,7 @@
     if (v.monthsPregnant) chip('Month', v.monthsPregnant);
     if (v.babyAgeDays !== undefined) chip('Age', v.babyAgeDays + ' days');
     if (v.bp) chip('BP', v.bp.systolic + '/' + v.bp.diastolic);
+    else if (v.bpNormal) chip('BP', 'normal');
     else if (v.bpSkipped) chip('BP', 'not taken');
     if (v.hb !== undefined) chip('Hb', v.hb + ' g/dL');
     if (v.weightKg !== undefined) chip('Weight', v.weightKg + ' kg');

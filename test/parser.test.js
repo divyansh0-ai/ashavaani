@@ -186,3 +186,28 @@ test('Voice commands for the schedule', () => {
   assert.strictEqual(P.detectIntent('ruko'), 'no');
   assert.strictEqual(P.detectIntent('Sunita ka follow up 5 din baad'), null);   // data, not the follow-up list
 });
+
+// ---------- how Chrome hi-IN actually writes things ----------
+test('BP written with "बाई", "बटे", dots, words, or "normal"', () => {
+  const ans = (s) => P.applyAnswer(P.parseVisit('Sunita pregnant hai'), 'bp', s);
+  assert.deepStrictEqual(ans('120 बाई 80').bp, { systolic: 120, diastolic: 80 });
+  assert.deepStrictEqual(ans('बीपी 120 बटे 80').bp, { systolic: 120, diastolic: 80 });
+  assert.deepStrictEqual(ans('b.p. 120/80').bp, { systolic: 120, diastolic: 80 });
+  assert.deepStrictEqual(ans('एक सौ चालीस बाई नब्बे').bp, { systolic: 140, diastolic: 90 });
+  assert.ok(ans('नॉर्मल था').bpNormal);
+  assert.deepStrictEqual(P.missingFields(ans('नॉर्मल था')), []);
+  const v = P.parseVisit('सुनीता देवी सात महीने की प्रेग्नेंट है बीपी 120 बाई 80');
+  assert.deepStrictEqual(v.bp, { systolic: 120, diastolic: 80 });
+  assert.deepStrictEqual(P.missingFields(v), []);
+  assert.strictEqual(P.parseVisit('Kamla pregnant bp 120 weight 52 kg').bp, undefined);   // never crosses into weight
+});
+
+test('Newborn written as "बेबी", weight as "वेट 2 किलो 800 ग्राम"', () => {
+  const v = P.parseVisit('बेबी का नाम पूजा, 5 दिन का, वेट 2 किलो 800 ग्राम');
+  assert.strictEqual(v.type, 'newborn');
+  assert.strictEqual(v.name, 'पूजा');
+  assert.strictEqual(v.babyAgeDays, 5);
+  assert.strictEqual(v.weightKg, 2.8);
+  assert.deepStrictEqual(P.missingFields(v), []);
+  assert.strictEqual(P.applyAnswer(P.parseVisit('पूजा का बेबी'), 'weight', '2 किलो 800 ग्राम').weightKg, 2.8);
+});
